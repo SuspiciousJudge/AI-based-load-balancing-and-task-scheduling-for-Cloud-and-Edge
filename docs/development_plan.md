@@ -6,8 +6,8 @@
 | --- | --- | --- |
 | 1 | Research, dataset audit, model, gap, plan | **complete (this document set)** |
 | 2 | Dataset pipeline (loader → validator → preprocessor → workload generator) | **complete** (36 tests pass) |
-| 3 | Cloud–Edge discrete-event simulator | next |
-| 4 | Baseline schedulers | planned |
+| 3 | Cloud–Edge discrete-event simulator | **complete** (72 tests pass) |
+| 4 | Baseline schedulers | next |
 | 5 | QDAAM implementation | planned |
 | 6 | Experiments (comparison, scenarios, ablation, sensitivity, statistics) | planned |
 | 7 | Streamlit dashboard (9 pages) | planned |
@@ -99,3 +99,62 @@ docs/              dataset_documentation, mathematical_model, algorithm_design,
 4. `pytest tests/test_dataset.py` passes.
 5. `docs/dataset_documentation.md` gains an appendix with the *actual* processed-workload
    statistics (not the raw ones).
+
+## 7. Phase 4 completion record (baselines + optimisation core)
+
+Status: **complete**, `python3 -m pytest tests -q` → 109 passed (72 pre-existing + 37 new).
+
+Delivered:
+
+* `src/optimization/*` — problem tensors, vectorised surrogate evaluator, repair, urgency,
+  congestion, adaptive/fixed weights, scalarisation with penalties, search budget helpers.
+* `src/baselines/*` — FCFS, Round Robin, Least Loaded, Min-Min, GA, PSO, Adaptive-Weight GA.
+* `src/scheduler_factory.py` — name → scheduler registry used by the tests and Phase 6 runner.
+* `config/normalization_bounds.yaml` — frozen bounds produced by
+  `scripts/calibrate_normalization.py` (light/heavy validation windows, 5th–95th pct).
+* `scripts/run_baselines.py` — Phase-4 sanity sweep; `docs/baselines_and_optimization.md` —
+  decisions, fairness controls and the two diagnostics (surrogate bias, GA/PSO trade-off).
+
+Two deliberate scope notes for Phase 5/6:
+
+1. The load-imbalance surrogate now uses per-core MIPS (single-core seconds), matching
+   `docs/mathematical_model.md` §5; the earlier total-MIPS version is in git history and
+   should not be reintroduced.
+2. GA/PSO under-perform the constructive heuristics on realised latency under the frozen
+   fixed weights. This was **not** tuned away. Phase 6 must report engine-measured metrics
+   and the surrogate/engine bias, so any QDAAM advantage has to hold on both.
+
+Next phase (5): QDAAM itself — adaptive exploration (Eq. 12), EWMA adaptive operator
+selection (§10.4), congestion-aware mutation (§10.5), intelligent initialisation (§10.6),
+elitism and repair wired into `MetaheuristicScheduler.search()`, plus the six ablation
+variants.
+
+## 8. Phase 5 completion record (QDAAM)
+
+Status: **complete**, `python3 -m pytest tests -q` → **147 passed** (109 pre-existing + 38/41 new).
+
+Delivered:
+
+* `src/optimization/adaptive_search.py` — adaptive exploration `E(g,t)` and the EWMA
+  operator selector (with the documented reward and centring).
+* `src/optimization/operators.py` — local reassignment, congestion-aware mutation, random
+  exploration, built on a precomputed `OperatorContext`.
+* `src/optimization/population.py` — four intelligent-initialisation strategies.
+* `src/optimization/qdaam.py` — `QDAAMConfig` (six variants) and the main loop.
+* `src/schedulers/qdaam_scheduler.py` + registry entries `qdaam`, `qdaam_<variant>`.
+* `scripts/run_phase5_check.py`, `docs/qdaam_implementation.md`, `tests/test_qdaam.py`.
+
+Three findings that changed the implementation (details in `docs/qdaam_implementation.md`):
+
+1. The literal per-generation reward gives no signal at online scale (scores underflowed to
+   1e-46); fixed with aggregated per-generation credit including a quality term, centred
+   rewards, and episode-persistent scores. Operator probabilities now range 0.21–0.49 with
+   the 0.10 floor intact.
+2. Per-child evaluation made QDAAM 7× slower and gave it 470 vs 520 evaluations; both are
+   fixed, and a test now asserts exact evaluation parity with GA/PSO.
+3. Profiling removed an O(P²·N) diversity metric and a per-offspring `rng.choice`;
+   remaining cost is 40.7 ms vs 23.2 ms (GA) per decision — reported as a limitation.
+
+Next phase (6): the full experiment grid — all scenarios, ≥30 seeds, 19 metrics with units,
+mean/std/95 % CI, Wilcoxon signed-rank with Holm correction, Friedman omnibus test,
+Cliff's delta, and the six-variant ablation study.
