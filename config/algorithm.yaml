@@ -12,6 +12,9 @@ common:
   wall_clock_budget_ms: 400          # per scheduling decision (measured & reported)
   elite_count: 2
   tournament_size: 3
+  # Online scheduling: small windows get a floor on the number of generations so
+  # that a 1-task window does not degenerate into a random pick.
+  min_generations: 8
 
 qdaam:
   name: "QDAAM"
@@ -31,13 +34,19 @@ qdaam:
     load_imbalance:     [0.10, 0.00, 1.30, 0.00, 0.00]
   softmax_epsilon: 1.0e-6
   weight_temperature: 1.0         # divide z by this before softmax
+  # Optional recentring: subtract the context mean so that weights are relative to
+  # the batch instead of being dominated by the absolute feature level.
+  centre_context: false
+
+  # ---- deadline policy for tasks arriving without a deadline -------------
+  deadline_policy:
+    fallback_slack_factor: 3.0     # D = A + factor * R_min, used only if D is missing
 
   # ---- urgency model ------------------------------------------------------
   urgency:
     horizon_ratio: 0.5            # urgency = 1 - slack / (horizon_ratio * D_i + eps)
     min_urgency: 0.0
     max_urgency: 1.0
-    default_deadline_slack_factor: 3.0   # used when a task has no deadline
 
   # ---- congestion model ---------------------------------------------------
   congestion:

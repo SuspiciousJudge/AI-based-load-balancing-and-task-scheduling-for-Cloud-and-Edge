@@ -1,0 +1,154 @@
+{
+  "generated_by": "src/data/dataset_preprocessor.py",
+  "options": {
+    "window_start_s": 3600.0,
+    "window_span_s": 7200.0,
+    "max_tasks": 2000,
+    "max_jobs": null,
+    "seed": 20240517,
+    "slack_factor": 6.0,
+    "deadline_jitter": 0.3,
+    "reference_gcu": 1.0,
+    "reference_mips_per_gcu": 1000.0,
+    "mips_standard": 1000.0,
+    "work_scale": 8.0,
+    "max_span_s": 21600.0,
+    "runtime_cap_s": 1800.0,
+    "use_instance_sample": true,
+    "source_dataset": "google_borg_2019"
+  },
+  "resource_profile": "cloud_dominant_8c_2e",
+  "assumptions": {
+    "reference_mips_per_gcu": 1000.0,
+    "mips_standard": 1000.0,
+    "mi_scale": 1.0,
+    "work_scale": 8.0,
+    "note_on_mi": "mi = measured_runtime_s * 1000 / work_scale (standard MIPS-seconds, time-compressed by work_scale); simulator uses ET = mi / MIPS_j * mi_scale",
+    "normalised_ram_to_mb": 79000.0,
+    "priority_thresholds": {
+      "low_max": 99,
+      "medium_max": 199
+    },
+    "category_rules": "docs/dataset_documentation.md \u00a75",
+    "note": "deadline, io sizes and instruction counts are derived/synthetic; only arrivals, job ids and measured runtimes come from the trace"
+  },
+  "provenance_map": {
+    "task_id": "derived",
+    "job_id": "original",
+    "arrival_time": "original",
+    "mi": "derived",
+    "memory_mb": "derived",
+    "input_mb": "synthetic",
+    "output_mb": "synthetic",
+    "deadline": "synthetic",
+    "priority": "derived",
+    "category": "derived",
+    "network_sensitivity": "derived",
+    "cost_sensitivity": "derived"
+  },
+  "sources": {
+    "n_sources": 2,
+    "sources": [
+      {
+        "path": "/home/user/AI-based-load-balancing-and-task-scheduling-for-Cloud-and-Edge/data/raw/borg2019_production_jobs_wilkes_format.json.gz",
+        "kind": "wilkes_jobs",
+        "n_rows": 2789,
+        "sha256": "a7823767089a4e6f6df898f1454c7188ca971d133119ea42b4f82e84f92fa585",
+        "bytes": 25359298,
+        "notes": [
+          "format: 'arrival_s num_tasks mean_runtime_s runtime...' (Wilkes-style derivation)",
+          "malformed_rows=0, parse_errors=0",
+          "rows_outside_window=987253",
+          "fields absent in this source: cpu_request, memory_request, deadline, io sizes"
+        ]
+      },
+      {
+        "path": "/home/user/AI-based-load-balancing-and-task-scheduling-for-Cloud-and-Edge/data/raw/borg2019_instance_sample_kaggle_prepared.csv",
+        "kind": "instance_csv",
+        "n_rows": 121535,
+        "sha256": "3139872d306d9b49f73794be591dfdb3eb066692549e4b500fec792c8006f330",
+        "bytes": 33623217,
+        "notes": [
+          "Kaggle google-cluster-sample derivation; upstream clipped columns at p1/p99",
+          "runtime_seconds saturates at 0.3 s -> use for distributions only",
+          "engineered ratio columns are NOT trace fields"
+        ]
+      }
+    ]
+  },
+  "instance_sample": {
+    "used": true,
+    "n_rows": 121535,
+    "file": "/home/user/AI-based-load-balancing-and-task-scheduling-for-Cloud-and-Edge/data/raw/borg2019_instance_sample_kaggle_prepared.csv",
+    "priority_class_mix": {
+      "0": 0.20910025918459704,
+      "1": 0.4078249064055622,
+      "2": 0.3830748344098408
+    },
+    "observed_failure_rate": 0.226765952194841
+  },
+  "selection": {
+    "jobs_in_window": 2789,
+    "task_instances_in_window": 5150,
+    "task_instances_used": 2000,
+    "runtimes_capped": 137,
+    "runtime_cap_s": 1800.0
+  },
+  "statistics": {
+    "n_tasks": 2000,
+    "n_jobs": 943,
+    "mi": {
+      "min": 439.4353750000164,
+      "p05": 1881.763974999987,
+      "median": 26407.855062500006,
+      "mean": 51538.07154574999,
+      "p95": 151751.79783125006,
+      "max": 225000.0
+    },
+    "memory_mb": {
+      "min": 14.146113996599468,
+      "p05": 36.173535732124726,
+      "median": 278.4005691459704,
+      "mean": 765.4681911116443,
+      "p95": 2958.731477866007,
+      "max": 8828.117738355588
+    },
+    "arrival_time": {
+      "min": 13.139440999999806,
+      "p05": 352.43618594999987,
+      "median": 1487.2819835,
+      "mean": 1495.4418631975,
+      "p95": 2429.4858800000006,
+      "max": 2569.193636
+    },
+    "deadline_slack_s": {
+      "min": 2.1462069985716425,
+      "p05": 11.067339285933281,
+      "median": 146.6181992154701,
+      "mean": 311.2690917525276,
+      "p95": 940.8265483848248,
+      "max": 1744.4117679270676
+    },
+    "priority_counts": {
+      "0": 437,
+      "1": 861,
+      "2": 702
+    },
+    "category_counts": {
+      "data_intensive": 614,
+      "interactive": 629,
+      "batch": 757
+    },
+    "sources": [
+      "google_borg_2019"
+    ],
+    "all_finite": true
+  },
+  "config_hash": "ec0206c9ec8d869518f5b4550e7c523d111aedcabe31898bab505627cdc3ffcb",
+  "extra": {},
+  "output": {
+    "path": "/home/user/AI-based-load-balancing-and-task-scheduling-for-Cloud-and-Edge/data/processed/borg2019_tasks_sample.parquet",
+    "sha256": "96b9385a1428dc007bedb38e2a3e64695d2511b7a598a25e9baca619decda41a",
+    "rows": 2000
+  }
+}
