@@ -227,6 +227,35 @@ $$
 * $\Omega(x)$ is the constraint penalty (below), added *outside* the normalised sum so that a
   violated solution is never preferred, even with favourable objectives.
 
+### 10.3.1 Operator-selection reward used in the implementation
+
+The operator scores of §11 are updated once per generation with an aggregated reward. For
+every operator $o$ that produced at least one child in generation $g$:
+
+$$
+\Delta f_o \;=\; \max\Big(
+\underbrace{\frac{F^{\text{inc}}_g-\min_c F(c)}{|F^{\text{inc}}_g|}}_{\text{beats incumbent}},
+\;\;
+\underbrace{\frac{\overline{F^{\text{parent}}_o-F^{\text{child}}_o}}{|F^{\text{inc}}_g|}}_{\text{beats its parents}},
+\;\;
+\underbrace{\frac{\overline{F_g}-\min_c F(c)}{|\overline{F_g}|}}_{\text{quality vs population}},
+\;\;0\Big)
+$$
+
+where $F^{\text{inc}}_g$ is the best fitness before the generation, $\overline{F_g}$ the
+population mean, and all three terms are clipped at zero. The reward
+$\Delta f_o/(\Delta f_o+10^{-2})$ is then **centred on the generation mean** before the EMA
+update, and generations in which every operator scored identically are skipped.
+
+*Why the extra terms:* the literal rule credits only generations that strictly improve the
+incumbent. At ~25 generations per scheduling window and one genuine improvement per window,
+that leaves the EWMA with almost no signal (measured: all three scores decayed to $10^{-46}$
+over an 80-decision episode, degenerating the selector to uniform sampling). The
+parent- and quality-based terms are the standard quality-diversity credit used in adaptive
+operator selection; they are documented here so the implementation is not mistaken for the
+naive rule. Scores persist across the decisions of one episode (reset at episode start) and
+$p_{\min}$ is enforced at every decision, so no operator is ever eliminated.
+
 ### 10.4 Constraint penalty
 
 $$

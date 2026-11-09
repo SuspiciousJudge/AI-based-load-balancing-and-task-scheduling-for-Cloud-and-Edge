@@ -56,6 +56,7 @@ qdaam:
 
   # ---- adaptive exploration ----------------------------------------------
   exploration:
+    # ``no_search_adapt`` pins E at the band midpoint and makes operator choice uniform.
     E_min: 0.05
     E_max: 0.45
     a_stagnation: 0.25
@@ -135,4 +136,5 @@ ablations:
     urgency: {min_urgency: 0.0, max_urgency: 0.0}
     disable_urgency_context: true
   no_intelligent_init:
+    # ``random`` is an accepted alias of the strategy name ``random_feasible``.
     init_strategies: ["random"]

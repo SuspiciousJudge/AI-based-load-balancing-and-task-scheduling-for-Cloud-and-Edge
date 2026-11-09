@@ -75,6 +75,7 @@ def repair(
     rng: Optional[np.random.Generator] = None,
     record_limit: int = 200,
     load_balance_bias: float = 0.05,
+    feasible: "np.ndarray | None" = None,
 ) -> RepairResult:
     """Return a feasible-as-possible version of ``assignment``.
 
@@ -84,6 +85,9 @@ def repair(
         The scheduling instance.
     assignment:
         Resource index per task (length ``N``).
+    feasible:
+        Optional precomputed :func:`feasibility_matrix` (QDAAM passes the one it already
+        built for its operators, which avoids recomputing an ``(N, M)`` mask per child).
     load_balance_bias:
         Weight of the current load term when ranking alternative resources. 0 means
         "pure earliest completion", larger values spread work more evenly.
@@ -92,7 +96,7 @@ def repair(
     if x.shape[0] != problem.n_tasks:
         raise ValueError("assignment length must match the number of tasks")
 
-    feasible = feasibility_matrix(problem)
+    feasible_mask = feasibility_matrix(problem) if feasible is None else feasible
     completion = problem.dispatch_time + problem.network_s + problem.exec_s
     records: List[RepairRecord] = []
     unassigned: List[int] = []
@@ -124,7 +128,7 @@ def repair(
             else "memory capacity" if memory_used[j] + problem.memory_mb[i] > problem.memory_capacity_mb[j]
             else "queue capacity"
         )
-        alternatives = np.where(feasible[i])[0]
+        alternatives = np.where(feasible_mask[i])[0]
         alternatives = np.array(
             [a for a in alternatives if can_place(i, int(a))], dtype=int
         )
@@ -165,6 +169,7 @@ def repair_population(
     population: np.ndarray,
     *,
     load_balance_bias: float = 0.05,
+    feasible: "np.ndarray | None" = None,
 ) -> Tuple[np.ndarray, List[RepairResult]]:
     """Repair every candidate in ``population`` (shape ``(P, N)``)."""
     repaired = np.empty_like(population, dtype=int)
