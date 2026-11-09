@@ -1,0 +1,86 @@
+# Experiment grid. Every experiment must be reproducible from this file plus
+# a seed, and every algorithm in one comparison must consume the SAME workload
+# realisation (same task list, arrivals, deadlines, prng streams).
+
+seeds:
+  calibration: [1, 2, 3, 4, 5]
+  main_runs: 30                 # independent seeds per (algorithm, scenario, size)
+  report_actual_count: true     # report the real number if a run is trimmed
+
+workload_sizes: [100, 500, 1000, 5000]   # 10000 evaluated only if runtime permits
+
+scenarios:
+  light:
+    arrival_rate_multiplier: 0.5
+    deadline_slack: {base: 6.0, jitter: 0.4}      # deadline = arrival + base*runtime_estimate*(1+jitter*U)
+    priority_mix: {high: 0.1, medium: 0.3, low: 0.6}
+  heavy:
+    arrival_rate_multiplier: 2.0
+    deadline_slack: {base: 4.0, jitter: 0.4}
+    priority_mix: {high: 0.2, medium: 0.4, low: 0.4}
+  spike:
+    arrival_rate_multiplier: 1.0
+    burst: {start_s: 1200, end_s: 1800, multiplier: 5.0}
+    deadline_slack: {base: 5.0, jitter: 0.5}
+    priority_mix: {high: 0.15, medium: 0.35, low: 0.5}
+    resource_events:
+      - {time_s: 1500, resource_id: "cloud-vm-1", available: false}
+      - {time_s: 1700, resource_id: "cloud-vm-1", available: true}
+  deadline:
+    arrival_rate_multiplier: 1.2
+    deadline_slack: {base: 2.0, jitter: 0.7}
+    priority_mix: {high: 0.4, medium: 0.4, low: 0.2}
+
+resource_profiles:
+  - cloud_dominant_8c_2e
+  - cloud_only_8c_0e
+  - heterogeneous_6c_4e
+  - cloud_with_more_edge_4c_6e
+
+algorithms:
+  - fcfs
+  - round_robin
+  - min_min
+  - least_loaded
+  - ga
+  - pso
+  - adaptive_weight_ga
+  - qdaam
+
+main_experiment:
+  # algo x scenario x size x seed. 8*4*4*30 = 3840 runs; the runner supports
+  # --max-runs and checkpointing so it can be executed in stages.
+  sizes: [100, 500, 1000]
+  scenarios: [light, heavy, spike, deadline]
+  resource_profiles: [cloud_dominant_8c_2e]
+  algorithms: [all]
+  seeds: 30
+
+ablation_experiment:
+  variants: [full, fixed_weights, no_search_adapt, no_congestion, no_urgency, no_intelligent_init]
+  sizes: [500, 1000]
+  scenarios: [heavy, deadline]
+  resource_profiles: [cloud_dominant_8c_2e]
+  seeds: 30
+
+sensitivity_experiment:
+  parameters:
+    - {name: population_size, values: [10, 20, 40]}
+    - {name: generations, values: [10, 25, 50]}
+    - {name: alpha_cpu, values: [0.3, 0.6, 0.9]}
+    - {name: beta_sla_urgency, values: [0.75, 1.5, 3.0]}
+    - {name: edge_count, values: [0, 2, 4, 6]}
+  size: 500
+  scenario: heavy
+  seeds: 10
+
+statistics:
+  alpha: 0.05
+  correction: "holm"             # Holm–Bonferroni over pairwise tests
+  tests:
+    pairwise: "wilcoxon_signed_rank"
+    omnibus: "friedman"
+    posthoc: "nemenyi"
+  effect_size: "cliffs_delta"    # plus rank-biserial correlation
+  confidence_level: 0.95
+  bootstrap_resamples: 10000

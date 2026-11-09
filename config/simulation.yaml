@@ -1,0 +1,54 @@
+# Simulation-wide settings for the Cloud–Edge scheduling simulator.
+# Every numeric value here is a *simulation assumption* unless marked
+# provenance: measured (derived from the Borg trace profile).
+
+simulation:
+  name: "cloud_edge_qdaam"
+  seed: 20240517              # master seed; each run derives seed = master + run_index
+  horizon_seconds: 3600.0     # length of one simulated experiment, simulated time only
+  warmup_seconds: 120.0       # metrics are collected after this point
+  time_unit: "second"         # all internal times in seconds; cost per second; energy in joules
+  clock:
+    engine: "simpy"           # discrete-event engine (no wall-clock sleeping)
+    max_events: 3000000
+
+arrival_process:
+  # How tasks are produced. 'borg' = resample the real trace arrivals;
+  # 'scenario' = parametric Poisson/burst model used for the 4 principal scenarios.
+  source: "borg"
+  trace_file: "data/processed/borg2019_tasks_sample.parquet"
+  # Time compression: Borg cell traffic would otherwise be overwhelming.
+  # The trace's mean inter-arrival is scaled by this factor (documented, not hidden).
+  interarrival_scale: 1.0
+  scenario_overrides:
+    light:   {arrival_rate_multiplier: 0.5}
+    heavy:   {arrival_rate_multiplier: 2.0}
+    spike:   {arrival_rate_multiplier: 1.0, burst: {start_s: 1200, end_s: 1800, multiplier: 5.0}}
+    deadline: {arrival_rate_multiplier: 1.2}
+
+queueing:
+  discipline: "fcfs_cores"    # FIFO over the core pool of each resource
+  enable_queue_capacity: true
+  # If the per-resource backlog exceeds max_backlog_seconds of estimated work,
+  # further submissions are rejected (recorded, never silently dropped).
+  max_backlog_seconds: 900.0
+
+network:
+  # NT_ij = S_i / BW_up_ij + L_up_ij + O_i / BW_down_ij + L_down_ij
+  client_uplink_mbps: 100.0
+  client_downlink_mbps: 200.0
+  cloud_entry_latency_ms: 25.0     # client -> cloud region RTT/2 (assumption)
+  edge_entry_latency_ms: 4.0       # client -> edge node (assumption)
+  jitter_ms: 0.0                   # kept at 0 for determinism; enable for sensitivity runs
+
+resource_failure:
+  enabled: true
+  # Resource availability changes are driven by the scenario file so that a
+  # given seed reproduces the same outage pattern for every algorithm.
+  schedule: []                     # e.g. [{time_s: 1500, resource_id: "cloud-vm-3", available: false}]
+
+metrics:
+  response_time_includes_network: true
+  energy_unit: "joule"
+  cost_unit: "cost_unit"           # abstract monetary unit, 1 unit = 1 per-second charge
+  utilisation_sampling_interval_s: 5.0

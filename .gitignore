@@ -1,0 +1,26 @@
+# Ignore generated artefacts; keep configs, code, docs and the small raw sources.
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Large/generated experimental outputs
+results/raw/workloads/
+results/raw/episodes/
+results/processed/*.parquet
+results/logs/*.log
+results/figures/*.png
+results/figures/*.pdf
+results/tables/*.csv
+
+# Keep the phase-1 audit record
+!results/tables/phase1_dataset_profile.md
+!results/processed/phase1_dataset_profile.json
+
+.DS_Store
+*.swp
+.ipynb_checkpoints/
+.streamlit/secrets.toml

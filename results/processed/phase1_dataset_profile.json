@@ -1,0 +1,229 @@
+{
+  "generated_by": "scripts/borg_trace_profile.py",
+  "wilkes": {
+    "file": "data/raw/borg2019_production_jobs_wilkes_format.json.gz",
+    "bytes": 25359298,
+    "sha256": "a7823767089a4e6f6df898f1454c7188ca971d133119ea42b4f82e84f92fa585",
+    "n_records": 990042,
+    "n_task_instances": 1861447,
+    "fields_available": [
+      "job_arrival_seconds",
+      "num_tasks",
+      "mean_estimated_task_runtime_seconds",
+      "per_task_runtime_seconds_list"
+    ],
+    "fields_absent": [
+      "cpu_request",
+      "memory_request",
+      "priority (constant 200 upstream)",
+      "machine_id",
+      "input_size / output_size",
+      "deadline",
+      "task_category"
+    ],
+    "arrival": {
+      "min_s": 0.0,
+      "max_s": 2678968.860401,
+      "span_days": 31.00658403241898,
+      "p1": 29039.15694563,
+      "p5": 151120.86360820002,
+      "p50": 941591.0666185,
+      "p95": 2368453.7976261494,
+      "p99": 2615869.99531654,
+      "mean_jobs_per_hour": 1328.9154362416107,
+      "hour_of_day_profile_jobs": [
+        1331.8709677419354,
+        1353.8709677419354,
+        1269.1935483870968,
+        1463.1290322580646,
+        1262.1935483870968,
+        1380.5806451612902,
+        1348.4516129032259,
+        1385.6129032258063,
+        1329.8387096774193,
+        1400.9032258064517,
+        1295.4193548387098,
+        1373.0967741935483,
+        1240.3225806451612,
+        1252.5483870967741,
+        1249.7096774193549,
+        1322.741935483871,
+        1278.9032258064517,
+        1328.0,
+        1281.0645161290322,
+        1328.741935483871,
+        1303.774193548387,
+        1400.032258064516,
+        1329.0,
+        1427.8387096774193
+      ],
+      "first_hour_jobs": 982,
+      "first_hour_mean_interarrival_s": 3.6591585667686037
+    },
+    "tasks_per_job": {
+      "mean": 1.8801697301730633,
+      "median": 1.0,
+      "max": 2998,
+      "share_single_task_jobs": 0.9371804428498993,
+      "n_jobs_ge_100_tasks": 301,
+      "histogram_top": {
+        "1": 927848,
+        "2": 24103,
+        "18": 10689,
+        "27": 6835,
+        "9": 5511,
+        "5": 3134,
+        "3": 2977,
+        "4": 2223,
+        "28": 2204,
+        "38": 1296
+      }
+    },
+    "runtime_seconds": {
+      "n_samples": 1861447,
+      "mean": 351.5593897072235,
+      "median": 124.93652600003406,
+      "p1": 4.815914459994528,
+      "p5": 12.169965400127694,
+      "p25": 25.839967000007164,
+      "p90": 436.86574000008403,
+      "p95": 949.4968943000063,
+      "p99": 22023.68419885408,
+      "max": 690493.347542,
+      "share_at_300s_window": 0.0006194105983141073
+    },
+    "quality": {
+      "rows_with_zero_tasks": 0,
+      "rows_with_negative_runtime": 0,
+      "records_with_missing_runtime_list": 990042
+    }
+  },
+  "instances": {
+    "file": "data/raw/borg2019_instance_sample_kaggle_prepared.csv",
+    "bytes": 33623217,
+    "sha256": "3139872d306d9b49f73794be591dfdb3eb066692549e4b500fec792c8006f330",
+    "n_rows": 121535,
+    "n_columns": 25,
+    "trace_columns_present": [
+      "collection_id",
+      "instance_index",
+      "machine_id",
+      "priority",
+      "start_time",
+      "end_time",
+      "assigned_memory",
+      "page_cache_memory",
+      "avg_cpu",
+      "avg_memory",
+      "max_cpu",
+      "max_memory",
+      "req_cpu",
+      "req_memory"
+    ],
+    "expected_trace_columns_missing": [],
+    "engineered_columns": [
+      "memory_overprovisioning_ratio",
+      "avg_cpu_utilization",
+      "peak_cpu_utilization",
+      "memory_utilization_avg",
+      "memory_utilization_peak",
+      "cpu_peak_to_avg_ratio",
+      "runtime_efficiency",
+      "page_cache_ratio"
+    ],
+    "direct_derivations": {
+      "runtime_seconds": "end_time - start_time"
+    },
+    "n_jobs": 2810,
+    "n_machines": 73488,
+    "n_clusters": 8,
+    "time_window": {
+      "start_min": "1970-01-01 00:00:00.600000",
+      "end_max": "1970-01-01 00:44:38.700000",
+      "span_seconds": 2678.1
+    },
+    "tasks_per_job": {
+      "mean": 43.2508896797153,
+      "max": 2914
+    },
+    "missing_values": {
+      "collection_id": 0,
+      "instance_index": 0,
+      "machine_id": 0,
+      "cluster": 0,
+      "priority": 0,
+      "start_time": 0,
+      "end_time": 0,
+      "runtime_seconds": 0,
+      "assigned_memory": 0,
+      "page_cache_memory": 0,
+      "avg_cpu": 0,
+      "avg_memory": 0,
+      "max_cpu": 0,
+      "max_memory": 0,
+      "req_cpu": 0,
+      "req_memory": 0,
+      "memory_overprovisioning_ratio": 0,
+      "avg_cpu_utilization": 0,
+      "peak_cpu_utilization": 0,
+      "memory_utilization_avg": 0,
+      "memory_utilization_peak": 0,
+      "cpu_peak_to_avg_ratio": 0,
+      "runtime_efficiency": 0,
+      "page_cache_ratio": 0,
+      "failed": 0
+    },
+    "priority": {
+      "n_distinct": 22,
+      "top": {
+        "103": 28367,
+        "200": 24733,
+        "0": 24363,
+        "360": 20202,
+        "105": 9322,
+        "117": 3385,
+        "107": 2277,
+        "116": 1994,
+        "101": 1438,
+        "118": 1208
+      },
+      "min": 0,
+      "max": 450
+    },
+    "runtime_seconds": {
+      "p5": 0.001,
+      "p50": 0.3,
+      "p95": 0.3,
+      "p99": 0.3,
+      "max": 0.3,
+      "share_exactly_0_3": 0.643600608878101
+    },
+    "assigned_memory_normalized": {
+      "p5": 0.0,
+      "p50": 0.0027313232421875,
+      "p95": 0.03460693359375,
+      "p99": 0.1875
+    },
+    "requested_memory_normalized": {
+      "p5": 0.0002193450927734375,
+      "p50": 0.003253936767578125,
+      "p95": 0.0369873046875,
+      "p99": 0.1041259765625
+    },
+    "requested_cpu_normalized": {
+      "p5": 0.0,
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+    },
+    "failed_flag": 0.226765952194841,
+    "zero_assigned_memory_rows": 29103,
+    "zero_requested_memory_rows": 66,
+    "machine_id_minus_one_rows": 5,
+    "caveats": [
+      "This CSV is a *sample* of Borg-2019 instances published via Kaggle ('google-cluster-sample') and re-distributed in cleaned form; it is NOT the full trace.",
+      "Post-processing upstream capped several columns at the 1st/99th percentile, so runtime and utilisation columns are truncated (runtime saturates at 0.3 s). Distributions, not individual rows, are therefore used for simulation parameters.",
+      "The four *_usage / *_utilization / *_ratio columns are NOT trace columns; they are derived by the upstream project."
+    ]
+  }
+}
