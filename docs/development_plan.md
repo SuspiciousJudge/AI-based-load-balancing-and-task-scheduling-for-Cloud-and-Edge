@@ -5,9 +5,9 @@
 | Phase | Content | Status |
 | --- | --- | --- |
 | 1 | Research, dataset audit, model, gap, plan | **complete (this document set)** |
-| 2 | Dataset pipeline (loader → validator → preprocessor → workload generator) | next |
-| 3 | Cloud–Edge discrete-event simulator | planned |
-| 4 | Baseline schedulers | planned |
+| 2 | Dataset pipeline (loader → validator → preprocessor → workload generator) | **complete** (36 tests pass) |
+| 3 | Cloud–Edge discrete-event simulator | **complete** (72 tests pass) |
+| 4 | Baseline schedulers | next |
 | 5 | QDAAM implementation | planned |
 | 6 | Experiments (comparison, scenarios, ablation, sensitivity, statistics) | planned |
 | 7 | Streamlit dashboard (9 pages) | planned |

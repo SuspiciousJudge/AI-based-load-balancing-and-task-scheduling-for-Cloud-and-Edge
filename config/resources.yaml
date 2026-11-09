@@ -39,7 +39,7 @@ tiers:
     maximum_power_watts: 160.0
     initial_cpu_utilization: 0.05
     initial_memory_utilization: 0.05
-    queue_capacity_tasks: 64
+    queue_capacity_tasks: 128
   medium:
     resource_type: "cloud"
     cpu_capacity_mips: 4000
@@ -52,7 +52,7 @@ tiers:
     maximum_power_watts: 280.0
     initial_cpu_utilization: 0.05
     initial_memory_utilization: 0.05
-    queue_capacity_tasks: 96
+    queue_capacity_tasks: 256
   large:
     resource_type: "cloud"
     cpu_capacity_mips: 8000
@@ -65,7 +65,7 @@ tiers:
     maximum_power_watts: 480.0
     initial_cpu_utilization: 0.05
     initial_memory_utilization: 0.05
-    queue_capacity_tasks: 128
+    queue_capacity_tasks: 512
   edge_small:
     resource_type: "edge"
     cpu_capacity_mips: 1200
@@ -78,7 +78,7 @@ tiers:
     maximum_power_watts: 45.0
     initial_cpu_utilization: 0.05
     initial_memory_utilization: 0.05
-    queue_capacity_tasks: 32
+    queue_capacity_tasks: 64
   edge_medium:
     resource_type: "edge"
     cpu_capacity_mips: 2400
@@ -91,7 +91,7 @@ tiers:
     maximum_power_watts: 70.0
     initial_cpu_utilization: 0.05
     initial_memory_utilization: 0.05
-    queue_capacity_tasks: 48
+    queue_capacity_tasks: 96
 
 ids:
   cloud_pattern: "cloud-vm-{index}"

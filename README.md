@@ -42,6 +42,24 @@ results/       raw, processed, figures, tables, logs
 docs/          the documents above + the final research report (Phase 8)
 ```
 
+## 2c. Simulator (Phase 3)
+
+```python
+from src.config import load_config
+from src.data.workload_generator import WorkloadSpec, generate_workload
+from src.simulation.simulation_engine import run_episode
+
+config = load_config()
+tasks, manifest = generate_workload(config, WorkloadSpec(size=500, scenario="heavy", seed=1),
+                                    write=False)
+result = run_episode(tasks, MyScheduler, config=config)   # EpisodeResult
+```
+
+The simulator models FIFO per-core queues, payload transfer before execution, per-core
+CPU sharing, memory reservations, queue/backlog limits, resource outages (with preemption
+and re-queueing), piecewise-exact energy integration and a complete event log. Everything a
+scheduler sees is an immutable state snapshot — no future information is available.
+
 ## 3. Environment
 
 ```bash

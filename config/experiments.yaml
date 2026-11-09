@@ -7,27 +7,34 @@ seeds:
   main_runs: 30                 # independent seeds per (algorithm, scenario, size)
   report_actual_count: true     # report the real number if a run is trimmed
 
-workload_sizes: [100, 500, 1000, 5000]   # 10000 evaluated only if runtime permits
+workload_sizes: [100, 500, 1000, 5000]   # 10000 is generated on demand
 
 scenarios:
+  # `target_utilization` is the offered load (sum of task work / total capacity
+  # rate) that the generator aims for when it computes the arrival span. It makes
+  # the four scenarios comparable across sizes and profiles.
   light:
-    arrival_rate_multiplier: 0.5
-    deadline_slack: {base: 6.0, jitter: 0.4}      # deadline = arrival + base*runtime_estimate*(1+jitter*U)
+    target_utilization: 0.35
+    arrival_rate_multiplier: 1.0
+    deadline_slack: {base: 6.0, jitter: 0.4}      # deadline = arrival + base*R_min*(1+jitter*U)
     priority_mix: {high: 0.1, medium: 0.3, low: 0.6}
   heavy:
-    arrival_rate_multiplier: 2.0
+    target_utilization: 0.92
+    arrival_rate_multiplier: 1.0
     deadline_slack: {base: 4.0, jitter: 0.4}
     priority_mix: {high: 0.2, medium: 0.4, low: 0.4}
   spike:
+    target_utilization: 0.65
     arrival_rate_multiplier: 1.0
-    burst: {start_s: 1200, end_s: 1800, multiplier: 5.0}
+    burst: {start_s: 400, end_s: 600, multiplier: 5.0}
     deadline_slack: {base: 5.0, jitter: 0.5}
     priority_mix: {high: 0.15, medium: 0.35, low: 0.5}
     resource_events:
-      - {time_s: 1500, resource_id: "cloud-vm-1", available: false}
-      - {time_s: 1700, resource_id: "cloud-vm-1", available: true}
+      - {time_s: 500, resource_id: "cloud-vm-1", available: false}
+      - {time_s: 700, resource_id: "cloud-vm-1", available: true}
   deadline:
-    arrival_rate_multiplier: 1.2
+    target_utilization: 0.60
+    arrival_rate_multiplier: 1.0
     deadline_slack: {base: 2.0, jitter: 0.7}
     priority_mix: {high: 0.4, medium: 0.4, low: 0.2}
 
@@ -48,8 +55,6 @@ algorithms:
   - qdaam
 
 main_experiment:
-  # algo x scenario x size x seed. 8*4*4*30 = 3840 runs; the runner supports
-  # --max-runs and checkpointing so it can be executed in stages.
   sizes: [100, 500, 1000]
   scenarios: [light, heavy, spike, deadline]
   resource_profiles: [cloud_dominant_8c_2e]
