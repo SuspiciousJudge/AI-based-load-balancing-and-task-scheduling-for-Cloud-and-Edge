@@ -5,13 +5,13 @@ load-balancing testbed driven by the **Google Borg Cluster Trace 2019**, with a 
 context-adaptive multi-objective metaheuristic (**QDAAM** — Queue- and Deadline-Aware
 Adaptive Metaheuristic) and seven independent baselines.
 
-> **Status: Phase 1 of 8 complete.**
-> What exists now: the dataset audit (real files, measured statistics), the frozen
-> mathematical model, the algorithm and baseline specifications, the experimental
-> protocol, and the configuration drafts. What does **not** exist yet: the simulator,
-> the schedulers, the dashboard and all results. No performance number appears anywhere
-> in this repository until it has been produced by an executed experiment
-> (`docs/development_plan.md`).
+> **Status: Phases 1–2 of 8 complete.**
+> Exists now: dataset audit (real files, measured statistics), the frozen mathematical
+> model, algorithm/baseline specifications, experimental protocol, configuration files,
+> and a working dataset pipeline (loader → validator → preprocessor → workload generator)
+> with 36 passing tests. What does **not** exist yet: the simulator, the schedulers, the
+> dashboard and all scheduling results. No performance number appears in this repository
+> until an executed experiment produced it (`docs/development_plan.md`).
 
 ---
 
@@ -41,6 +41,24 @@ tests/         pytest suite
 results/       raw, processed, figures, tables, logs
 docs/          the documents above + the final research report (Phase 8)
 ```
+
+## 2b. Dataset pipeline (Phase 2)
+
+```bash
+# 1. canonical task table from the two committed real Borg-2019 derivations
+python -m src.data.dataset_preprocessor
+#    -> data/processed/borg2019_tasks_sample.parquet (2 000 tasks)
+#    -> data/processed/dataset_manifest.json       (provenance, sha256, assumptions)
+
+# 2. a scenario workload (light | heavy | spike | deadline)
+python -m src.data.workload_generator --scenario heavy --size 500 --seed 1
+#    -> results/raw/workloads/workload_heavy_500_seed1.{parquet,json}
+```
+
+Measured output is documented in
+[`docs/dataset_documentation.md`](docs/dataset_documentation.md) Appendices A and B.
+Every field's origin (original / derived / synthetic) is in the manifest and in each row's
+`provenance` JSON column.
 
 ## 2c. Simulator (Phase 3)
 

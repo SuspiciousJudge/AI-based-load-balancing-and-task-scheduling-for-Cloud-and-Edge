@@ -7,7 +7,7 @@ seeds:
   main_runs: 30                 # independent seeds per (algorithm, scenario, size)
   report_actual_count: true     # report the real number if a run is trimmed
 
-workload_sizes: [100, 500, 1000, 5000]   # 10000 is generated on demand
+workload_sizes: [100, 500, 1000, 5000]   # 10000 is generated on demand; evaluate only if runtime permits
 
 scenarios:
   # `target_utilization` is the offered load (sum of task work / total capacity
