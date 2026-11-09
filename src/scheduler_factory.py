@@ -14,7 +14,9 @@ Registered names (``config/experiments.yaml -> algorithms``):
 ``ga``               standard GA, fixed scalarisation weights
 ``pso``              standard discrete PSO, fixed scalarisation weights
 ``adaptive_weight_ga``  GA search + QDAAM adaptive weights (ablation control)
-``qdaam``            the proposed scheduler (Phase 5; not yet registered)
+``qdaam``            the proposed scheduler, variant ``full``
+``qdaam_<variant>``  the five ablation variants (``fixed_weights``, ``no_search_adapt``,
+                     ``no_congestion``, ``no_urgency``, ``no_intelligent_init``)
 ===================  ==========================================================
 """
 from __future__ import annotations
@@ -30,6 +32,7 @@ from src.baselines.particle_swarm import ParticleSwarmScheduler
 from src.baselines.round_robin import RoundRobinScheduler
 from src.config import ConfigBundle, load_config
 from src.optimization.normalization import Normalizer
+from src.schedulers.qdaam_scheduler import VARIANT_NAMES, QDAAMScheduler
 from src.simulation.scheduler_interface import BaseScheduler, SchedulerRegistry
 
 
@@ -67,6 +70,11 @@ def register_baselines(registry: SchedulerRegistry) -> SchedulerRegistry:
     registry.register("ga", make("ga", GeneticAlgorithmScheduler))
     registry.register("pso", make("pso", ParticleSwarmScheduler))
     registry.register("adaptive_weight_ga", make("adaptive_weight_ga", AdaptiveWeightGAScheduler))
+    for variant, name in VARIANT_NAMES.items():
+        registry.register(
+            name,
+            make(name, lambda settings, _v=variant, **kw: QDAAMScheduler(settings, variant=_v, **kw)),
+        )
 
     # expose the mutable box so callers can re-bind settings per episode
     registry.settings_box = settings_box  # type: ignore[attr-defined]
@@ -74,6 +82,9 @@ def register_baselines(registry: SchedulerRegistry) -> SchedulerRegistry:
         settings_box.setdefault(name, default_settings())
     return registry
 
+
+#: QDAAM variants exposed as schedulers (``qdaam`` is the full system).
+QDAAM_VARIANTS = dict(VARIANT_NAMES)
 
 BASELINE_CLASSES = {
     "fcfs": FCFSScheduler,
@@ -86,26 +97,40 @@ BASELINE_CLASSES = {
 }
 
 
+def _qdaam_variant(name: str) -> Optional[str]:
+    for variant, scheduler_name in VARIANT_NAMES.items():
+        if scheduler_name == name:
+            return variant
+    return None
+
+
 def build_scheduler(
     name: str,
     config: Optional[ConfigBundle] = None,
     *,
     seed: int = 0,
     normalizer: Optional[Normalizer] = None,
+    variant: Optional[str] = None,
     **kwargs: Any,
 ) -> BaseScheduler:
     """Construct a single scheduler instance.
 
+    ``variant`` selects a QDAAM ablation; it is inferred from the scheduler name when
+    ``name`` is one of ``qdaam``/``qdaam_<variant>``.
+
     Raises:
         KeyError: if ``name`` is not a known algorithm.
     """
-    if name not in BASELINE_CLASSES:
-        raise KeyError(
-            f"unknown scheduler '{name}'; known: {sorted(BASELINE_CLASSES)} "
-            "(QDAAM itself is registered in Phase 5)"
-        )
     settings = default_settings(config, seed=seed, normalizer=normalizer)
-    return BASELINE_CLASSES[name](settings, **kwargs)
+    if name in BASELINE_CLASSES:
+        return BASELINE_CLASSES[name](settings, **kwargs)
+    resolved = variant or _qdaam_variant(name)
+    if resolved is not None:
+        return QDAAMScheduler(settings, variant=resolved, **kwargs)
+    raise KeyError(
+        f"unknown scheduler '{name}'; known: "
+        f"{sorted(list(BASELINE_CLASSES) + list(VARIANT_NAMES.values()))}"
+    )
 
 
 def scheduler_factory(
@@ -120,6 +145,7 @@ def scheduler_factory(
     return lambda: build_scheduler(name, config, seed=seed, normalizer=normalizer, **kwargs)
 
 
-def build_all(config: Optional[ConfigBundle] = None, *, seed: int = 0):
-    """Return ``{name: scheduler}`` for every registered baseline."""
-    return {name: build_scheduler(name, config, seed=seed) for name in BASELINE_CLASSES}
+def build_all(config: Optional[ConfigBundle] = None, *, seed: int = 0, include_qdaam: bool = True):
+    """Return ``{name: scheduler}`` for every registered algorithm."""
+    names = list(BASELINE_CLASSES) + (list(VARIANT_NAMES.values()) if include_qdaam else [])
+    return {name: build_scheduler(name, config, seed=seed) for name in names}
