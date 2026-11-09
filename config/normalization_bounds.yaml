@@ -1,0 +1,23 @@
+generated_by: src/optimization/normalization.py
+note: Frozen normalisation bounds. Calibrated on the light/heavy validation scenarios
+  only, using 5th-95th percentiles over random, all-on-one and repaired candidates;
+  reused for every algorithm and every reported experiment. Do not recalibrate after
+  experiments begin.
+bounds:
+  response_time:
+  - 3.20494257213614
+  - 287.03048429081645
+  cost:
+  - 0.0014259996762499994
+  - 0.19569374999999994
+  energy:
+  - 74.23518898339815
+  - 10054.6875
+  sla:
+  - 0.0
+  - 0.25
+  load_imbalance:
+  - 0.29493686503291405
+  - 0.3730504880933232
+clip: true
+source: calibration seeds 1-5, scenarios light/heavy/spike/deadline
