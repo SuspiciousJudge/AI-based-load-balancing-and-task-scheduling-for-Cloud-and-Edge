@@ -63,6 +63,10 @@ class SimulationConfig:
         return float(self.raw["simulation"]["horizon_seconds"])
 
     @property
+    def max_span_seconds(self) -> float:
+        return float(self.raw["simulation"].get("max_span_seconds", 21600.0))
+
+    @property
     def warmup_seconds(self) -> float:
         return float(self.raw["simulation"]["warmup_seconds"])
 

@@ -33,6 +33,7 @@ class TaskStatus(str, Enum):
     DEADLINE_MISSED = "deadline_missed"      # completed but late
     FAILED_NO_RESOURCE = "failed_no_resource"
     FAILED_REQUEUE_EXHAUSTED = "failed_requeue_exhausted"
+    FAILED_HORIZON = "failed_horizon"        # still queued when the horizon was reached
     PENDING = "pending"
 
 

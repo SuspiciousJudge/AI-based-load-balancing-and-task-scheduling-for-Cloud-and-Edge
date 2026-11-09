@@ -33,9 +33,11 @@ queueing:
   enable_queue_capacity: true
   # If the per-resource backlog exceeds this many seconds of estimated work,
   # further submissions are rejected (recorded as failures, never silently dropped).
-  max_backlog_seconds: 900.0
+  max_backlog_seconds: 1800.0
   # A task that cannot be placed is retried on later windows up to this many times.
+  # Retries during a full outage (no resource up) do not consume this budget.
   max_requeue_attempts: 3
+  max_no_capacity_retries: 120
 
 network:
   # NT_ij = S_i / BW_up_ij + L_up_ij + O_i / BW_down_ij + L_down_ij
