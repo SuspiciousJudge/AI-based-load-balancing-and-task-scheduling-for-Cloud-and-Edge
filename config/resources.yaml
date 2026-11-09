@@ -1,0 +1,104 @@
+# Cloud-first heterogeneous infrastructure.
+# IMPORTANT: every number below is a *simulation assumption* for a synthetic
+# Cloud/Edge provider. None of it is measured Google, AWS or Azure data.
+# Capacity ranges are chosen so that Cloud VMs dominate Edge nodes in CPU,
+# while Edge wins on latency for nearby tasks.
+
+profiles:
+  # The profile selected for the main experiments.
+  cloud_dominant_8c_2e:
+    description: "8 Cloud VMs (3 tiers) + 2 Edge nodes. Primary configuration."
+    cloud_tier_counts: {small: 3, medium: 3, large: 2}
+    edge_count: 2
+
+  cloud_only_8c_0e:
+    description: "Ablation of the Edge tier: Cloud only."
+    cloud_tier_counts: {small: 3, medium: 3, large: 2}
+    edge_count: 0
+
+  cloud_with_more_edge_4c_6e:
+    description: "Cloud + additional Edge resources (Edge-heavy comparison)."
+    cloud_tier_counts: {small: 2, medium: 1, large: 1}
+    edge_count: 6
+
+  heterogeneous_6c_4e:
+    description: "Heterogeneous Cloud and Edge resources, mixed capacities."
+    cloud_tier_counts: {small: 2, medium: 2, large: 2}
+    edge_count: 4
+
+tiers:
+  small:
+    resource_type: "cloud"
+    cpu_capacity_mips: 2000
+    cpu_cores: 2
+    memory_capacity_mb: 4096
+    bandwidth_mbps: 500
+    network_latency_ms: 25.0
+    processing_cost_per_second: 0.00040
+    idle_power_watts: 60.0
+    maximum_power_watts: 160.0
+    initial_cpu_utilization: 0.05
+    initial_memory_utilization: 0.05
+    queue_capacity_tasks: 64
+  medium:
+    resource_type: "cloud"
+    cpu_capacity_mips: 4000
+    cpu_cores: 4
+    memory_capacity_mb: 8192
+    bandwidth_mbps: 1000
+    network_latency_ms: 22.0
+    processing_cost_per_second: 0.00080
+    idle_power_watts: 90.0
+    maximum_power_watts: 280.0
+    initial_cpu_utilization: 0.05
+    initial_memory_utilization: 0.05
+    queue_capacity_tasks: 96
+  large:
+    resource_type: "cloud"
+    cpu_capacity_mips: 8000
+    cpu_cores: 8
+    memory_capacity_mb: 16384
+    bandwidth_mbps: 2000
+    network_latency_ms: 20.0
+    processing_cost_per_second: 0.00160
+    idle_power_watts: 140.0
+    maximum_power_watts: 480.0
+    initial_cpu_utilization: 0.05
+    initial_memory_utilization: 0.05
+    queue_capacity_tasks: 128
+  edge_small:
+    resource_type: "edge"
+    cpu_capacity_mips: 1200
+    cpu_cores: 2
+    memory_capacity_mb: 2048
+    bandwidth_mbps: 300
+    network_latency_ms: 4.0
+    processing_cost_per_second: 0.00025
+    idle_power_watts: 12.0
+    maximum_power_watts: 45.0
+    initial_cpu_utilization: 0.05
+    initial_memory_utilization: 0.05
+    queue_capacity_tasks: 32
+  edge_medium:
+    resource_type: "edge"
+    cpu_capacity_mips: 2400
+    cpu_cores: 4
+    memory_capacity_mb: 4096
+    bandwidth_mbps: 400
+    network_latency_ms: 5.0
+    processing_cost_per_second: 0.00035
+    idle_power_watts: 18.0
+    maximum_power_watts: 70.0
+    initial_cpu_utilization: 0.05
+    initial_memory_utilization: 0.05
+    queue_capacity_tasks: 48
+
+ids:
+  cloud_pattern: "cloud-vm-{index}"
+  edge_pattern: "edge-node-{index}"
+
+oversubscription:
+  # If false, CPU/memory capacity is a hard constraint enforced by the repair
+  # operator. Kept false for all reported experiments.
+  allow_cpu_oversubscription: false
+  allow_memory_oversubscription: false

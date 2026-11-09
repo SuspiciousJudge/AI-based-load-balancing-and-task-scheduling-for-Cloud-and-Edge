@@ -1,0 +1,129 @@
+# QDAAM and baseline algorithm parameters.
+# Values that affect research validity are documented in
+# docs/algorithm_design.md and docs/experimental_methodology.md.
+
+common:
+  # Identical search budget for every metaheuristic so that no algorithm is
+  # advantaged by extra evaluations. Budget is measured in FITNESS EVALUATIONS
+  # (deterministic across machines), with a wall-clock guard.
+  population_size: 20
+  generations: 25
+  max_fitness_evaluations: 1200
+  wall_clock_budget_ms: 400          # per scheduling decision (measured & reported)
+  elite_count: 2
+  tournament_size: 3
+
+qdaam:
+  name: "QDAAM"
+  # ---- adaptive objective weighting -------------------------------------
+  lambda_base:                    # lambda_k^base, one per objective
+    response_time: 1.0
+    cost: 0.8
+    energy: 0.6
+    sla: 1.2
+    load_imbalance: 0.7
+  beta:                           # beta_k for context vector Z = [urgency, priority,
+                                  # congestion, network_sensitivity, cost_sensitivity]
+    response_time:      [1.10, 0.55, 0.80, 0.65, -0.15]
+    cost:               [0.00, 0.10, 0.05, -0.10, 1.40]
+    energy:             [0.05, 0.05, 0.20, -0.05, 0.60]
+    sla:                [1.50, 0.80, 0.60, 0.30, -0.10]
+    load_imbalance:     [0.10, 0.00, 1.30, 0.00, 0.00]
+  softmax_epsilon: 1.0e-6
+  weight_temperature: 1.0         # divide z by this before softmax
+
+  # ---- urgency model ------------------------------------------------------
+  urgency:
+    horizon_ratio: 0.5            # urgency = 1 - slack / (horizon_ratio * D_i + eps)
+    min_urgency: 0.0
+    max_urgency: 1.0
+    default_deadline_slack_factor: 3.0   # used when a task has no deadline
+
+  # ---- congestion model ---------------------------------------------------
+  congestion:
+    alpha_cpu: 0.6                # G_j = alpha*U_j + (1-alpha)*normalized_queue_j
+    queue_reference_tasks: 32     # queue length that maps to normalized value 1.0
+    ema_decay: 0.7                # smoothing of congestion across decisions
+
+  # ---- adaptive exploration ----------------------------------------------
+  exploration:
+    E_min: 0.05
+    E_max: 0.45
+    a_stagnation: 0.25
+    b_volatility: 0.20
+    c_congestion: 0.20
+    stagnation_window: 5          # generations without improvement to saturate
+    volatility_window: 20         # task arrivals used to estimate workload volatility
+
+  # ---- adaptive operator selection ---------------------------------------
+  operators:
+    names: ["local_reassignment", "congestion_mutation", "random_exploration"]
+    initial_scores: [1.0, 1.0, 1.0]
+    ema_alpha: 0.3                # score <- (1-alpha)*score + alpha*normalized_gain
+    reward_floor: 0.01            # gain normalization floor (avoid div by zero)
+    p_min: 0.10                   # no operator is ever eliminated
+    selection_temperature: 1.0
+
+  # ---- repair -------------------------------------------------------------
+  repair:
+    max_repair_attempts: 8
+    penalty_cpu_per_unit: 50.0
+    penalty_memory_per_unit: 50.0
+    penalty_infeasible: 500.0
+    penalty_unassigned: 1000.0
+
+baselines:
+  fcfs: {}
+  round_robin: {}
+  min_min:
+    # Min-Min is applied per scheduling window (see docs/algorithm_design.md).
+    window_tasks: 10
+  least_loaded:
+    cost_bias: 0.0                # pure least-loaded: min estimated completion time
+  ga:
+    crossover_rate: 0.9
+    mutation_rate: 0.1
+    selection: "tournament"
+    elitism: 2
+    fixed_weights:                # standard GA uses a fixed scalarisation
+      response_time: 0.3
+      cost: 0.2
+      energy: 0.15
+      sla: 0.25
+      load_imbalance: 0.10
+  pso:
+    inertia: 0.72
+    cognitive: 1.49
+    social: 1.49
+    velocity_clamp: 4.0
+    discrete_encoding: "sigmoid_round"
+  adaptive_weight_ga:
+    # Same adaptive weights as QDAAM, conventional GA search.
+    crossover_rate: 0.9
+    mutation_rate: 0.1
+    elitism: 2
+
+normalization:
+  # Bounds used to normalize objectives. They are FIXED from a calibration run
+  # on the training/validation scenarios (seeds 1..5 of the 'borg' workload) and
+  # then frozen for all algorithms and all reported experiments. Recomputing
+  # per algorithm is explicitly forbidden (see docs/experimental_methodology.md).
+  strategy: "frozen_from_calibration"
+  bounds_file: "config/normalization_bounds.yaml"
+  clip_normalized: true
+
+ablations:
+  full: {}
+  fixed_weights:
+    lambda_base: {response_time: 0.3, cost: 0.2, energy: 0.15, sla: 0.25, load_imbalance: 0.10}
+    disable_adaptive_weights: true
+  no_search_adapt:
+    disable_exploration_adaptation: true
+    disable_operator_adaptation: true
+  no_congestion:
+    disable_congestion_mutation: true
+  no_urgency:
+    urgency: {min_urgency: 0.0, max_urgency: 0.0}
+    disable_urgency_context: true
+  no_intelligent_init:
+    init_strategies: ["random"]
