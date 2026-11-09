@@ -99,3 +99,32 @@ docs/              dataset_documentation, mathematical_model, algorithm_design,
 4. `pytest tests/test_dataset.py` passes.
 5. `docs/dataset_documentation.md` gains an appendix with the *actual* processed-workload
    statistics (not the raw ones).
+
+## 7. Phase 4 completion record (baselines + optimisation core)
+
+Status: **complete**, `python3 -m pytest tests -q` → 109 passed (72 pre-existing + 37 new).
+
+Delivered:
+
+* `src/optimization/*` — problem tensors, vectorised surrogate evaluator, repair, urgency,
+  congestion, adaptive/fixed weights, scalarisation with penalties, search budget helpers.
+* `src/baselines/*` — FCFS, Round Robin, Least Loaded, Min-Min, GA, PSO, Adaptive-Weight GA.
+* `src/scheduler_factory.py` — name → scheduler registry used by the tests and Phase 6 runner.
+* `config/normalization_bounds.yaml` — frozen bounds produced by
+  `scripts/calibrate_normalization.py` (light/heavy validation windows, 5th–95th pct).
+* `scripts/run_baselines.py` — Phase-4 sanity sweep; `docs/baselines_and_optimization.md` —
+  decisions, fairness controls and the two diagnostics (surrogate bias, GA/PSO trade-off).
+
+Two deliberate scope notes for Phase 5/6:
+
+1. The load-imbalance surrogate now uses per-core MIPS (single-core seconds), matching
+   `docs/mathematical_model.md` §5; the earlier total-MIPS version is in git history and
+   should not be reintroduced.
+2. GA/PSO under-perform the constructive heuristics on realised latency under the frozen
+   fixed weights. This was **not** tuned away. Phase 6 must report engine-measured metrics
+   and the surrogate/engine bias, so any QDAAM advantage has to hold on both.
+
+Next phase (5): QDAAM itself — adaptive exploration (Eq. 12), EWMA adaptive operator
+selection (§10.4), congestion-aware mutation (§10.5), intelligent initialisation (§10.6),
+elitism and repair wired into `MetaheuristicScheduler.search()`, plus the six ablation
+variants.
