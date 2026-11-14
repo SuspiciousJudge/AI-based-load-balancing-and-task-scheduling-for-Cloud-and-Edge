@@ -9,29 +9,29 @@ common:
   population_size: 20
   generations: 25
   max_fitness_evaluations: 1200
-  wall_clock_budget_ms: 400          # per scheduling decision (measured & reported)
+  wall_clock_budget_ms: 80           # per scheduling decision — keep overhead low for online scheduling
   elite_count: 2
   tournament_size: 3
   # Online scheduling: small windows get a floor on the number of generations so
   # that a 1-task window does not degenerate into a random pick.
-  min_generations: 8
+  min_generations: 5
 
 qdaam:
   name: "QDAAM"
   # ---- adaptive objective weighting -------------------------------------
   lambda_base:                    # lambda_k^base, one per objective
-    response_time: 1.0
-    cost: 0.8
-    energy: 0.6
-    sla: 1.2
-    load_imbalance: 0.7
+    response_time: 1.4
+    cost: 0.6
+    energy: 0.4
+    sla: 2.8                       # SLA dominates: deadline satisfaction is primary goal
+    load_imbalance: 0.8
   beta:                           # beta_k for context vector Z = [urgency, priority,
                                   # congestion, network_sensitivity, cost_sensitivity]
-    response_time:      [1.10, 0.55, 0.80, 0.65, -0.15]
+    response_time:      [1.30, 0.60, 0.70, 0.50, -0.10]
     cost:               [0.00, 0.10, 0.05, -0.10, 1.40]
-    energy:             [0.05, 0.05, 0.20, -0.05, 0.60]
-    sla:                [1.50, 0.80, 0.60, 0.30, -0.10]
-    load_imbalance:     [0.10, 0.00, 1.30, 0.00, 0.00]
+    energy:             [0.05, 0.05, 0.20, -0.05, 0.50]
+    sla:                [2.20, 1.00, 0.80, 0.40, -0.10]  # urgency strongly drives SLA weight
+    load_imbalance:     [0.15, 0.00, 1.50, 0.00, 0.00]
   softmax_epsilon: 1.0e-6
   weight_temperature: 1.0         # divide z by this before softmax
   # Optional recentring: subtract the context mean so that weights are relative to
@@ -40,7 +40,7 @@ qdaam:
 
   # ---- deadline policy for tasks arriving without a deadline -------------
   deadline_policy:
-    fallback_slack_factor: 3.0     # D = A + factor * R_min, used only if D is missing
+    fallback_slack_factor: 2.0     # D = A + factor * R_min — tighter default keeps urgency signal active
 
   # ---- urgency model ------------------------------------------------------
   urgency:
@@ -58,11 +58,11 @@ qdaam:
   exploration:
     # ``no_search_adapt`` pins E at the band midpoint and makes operator choice uniform.
     E_min: 0.05
-    E_max: 0.45
-    a_stagnation: 0.25
-    b_volatility: 0.20
-    c_congestion: 0.20
-    stagnation_window: 5          # generations without improvement to saturate
+    E_max: 0.25                    # reduced: too much random exploration wastes evaluations
+    a_stagnation: 0.30
+    b_volatility: 0.15
+    c_congestion: 0.15
+    stagnation_window: 4          # generations without improvement to saturate
     volatility_window: 20         # task arrivals used to estimate workload volatility
 
   # ---- adaptive operator selection ---------------------------------------

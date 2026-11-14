@@ -322,6 +322,8 @@ class QDAAM:
                 labels.append(operator)
                 parent_fitness.append(float(fitness[parent_index]))
 
+            if not children:
+                break  # budget exhausted before any offspring could be generated
             offspring = np.stack(children)
             # One vectorised evaluation for the whole batch (same shorthand the GA uses).
             scores = np.atleast_1d(objective(evaluate(problem, offspring)).fitness).astype(float)

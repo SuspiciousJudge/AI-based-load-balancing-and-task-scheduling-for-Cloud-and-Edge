@@ -113,7 +113,8 @@ def context_matrix(
     4. cost sensitivity of the task category.
     """
     urgency = compute_urgency(problem, config.urgency)
-    priority = np.clip(problem.priority / 2.0, 0.0, 1.0)
+    # Borg 2019 priorities range 0–450; normalize to [0, 1] properly.
+    priority = np.clip(problem.priority / 450.0, 0.0, 1.0)
     if system_congestion is None:
         system_congestion = float(congestion_vector(problem, config.congestion).mean())
     congestion = np.full(problem.n_tasks, float(np.clip(system_congestion, 0.0, 1.0)))

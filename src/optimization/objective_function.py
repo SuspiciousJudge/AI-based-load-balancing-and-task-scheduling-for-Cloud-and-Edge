@@ -78,7 +78,8 @@ def scalarise(
     rt = normalizer.normalize("response_time", ev.per_task_response)
     cost = normalizer.normalize("cost", ev.per_task_cost)
     energy = normalizer.normalize("energy", ev.per_task_energy)
-    sla = np.clip(1.0 - ev.per_task_deadline_met.astype(float), 0.0, 1.0)
+    sla_hard = np.clip(1.0 - ev.per_task_deadline_met.astype(float), 0.0, 1.0)
+    sla = sla_hard
     lb = normalizer.normalize("load_imbalance", ev.load_imbalance)
 
     def per_task(key: str) -> np.ndarray:
@@ -93,6 +94,43 @@ def scalarise(
     ).mean(axis=1)
     # The load-imbalance objective is system level: its weight is the mean of the
     # per-task load-balance weights of the batch.
+    lb_weight = np.atleast_1d(np.asarray(weights["load_imbalance"], dtype=float)).mean()
+    total = weighted + lb_weight * lb
+    if penalty is not None:
+        total = total + penalty
+    return total
+
+
+def _scalarise_with_sla(
+    ev: Evaluation,
+    sla_override: np.ndarray,
+    weights: Mapping[str, np.ndarray],
+    normalizer: Normalizer,
+    *,
+    penalty: Optional[np.ndarray] = None,
+) -> np.ndarray:
+    """Scalarise using an explicit SLA array ``(P, N)`` instead of the binary indicator."""
+    if ev.per_task_response.ndim == 1:
+        ev = _promote_single(ev)
+    n_tasks = ev.per_task_response.shape[1]
+    rt = normalizer.normalize("response_time", ev.per_task_response)
+    cost = normalizer.normalize("cost", ev.per_task_cost)
+    energy = normalizer.normalize("energy", ev.per_task_energy)
+    sla = np.asarray(sla_override, dtype=float)
+    if sla.ndim == 1:
+        sla = sla[None, :]
+    lb = normalizer.normalize("load_imbalance", ev.load_imbalance)
+
+    def per_task(key: str) -> np.ndarray:
+        value = np.asarray(weights[key], dtype=float)
+        return value if value.ndim == 2 else np.broadcast_to(value, (ev.per_task_response.shape[0], n_tasks))
+
+    weighted = (
+        per_task("response_time") * rt
+        + per_task("cost") * cost
+        + per_task("energy") * energy
+        + per_task("sla") * sla
+    ).mean(axis=1)
     lb_weight = np.atleast_1d(np.asarray(weights["load_imbalance"], dtype=float)).mean()
     total = weighted + lb_weight * lb
     if penalty is not None:
@@ -161,8 +199,28 @@ class ObjectiveFunction:
     def __call__(self, ev: Evaluation) -> ObjectiveResult:
         if ev.per_task_response.ndim == 1:
             ev = _promote_single(ev)
-        penalty = constraint_penalty(ev, self.problem, config=self.penalty_config)
-        fitness = scalarise(ev, self.weights, self.normalizer, penalty=penalty)
+        # Inject soft SLA gradient: blend hard (binary miss) with soft (slack consumed).
+        # This gives the search signal even when no deadline is missed yet.
+        slack = np.maximum(1e-9, self.problem.deadline - self.problem.dispatch_time)
+        sla_soft = np.clip(ev.per_task_response / slack[None, :], 0.0, 2.0) / 2.0
+        sla_hard = np.clip(1.0 - ev.per_task_deadline_met.astype(float), 0.0, 1.0)
+        blended_sla = 0.65 * sla_hard + 0.35 * sla_soft
+        # Temporarily replace deadline_met with the blended signal by wrapping ev.
+        ev_aug = Evaluation(
+            response_time=ev.response_time, cost=ev.cost, energy=ev.energy,
+            sla_violation=ev.sla_violation, load_imbalance=ev.load_imbalance,
+            max_utilisation=ev.max_utilisation, makespan=ev.makespan,
+            overflow_memory=ev.overflow_memory, unavailable=ev.unavailable,
+            queue_overflow=ev.queue_overflow,
+            per_task_response=ev.per_task_response, per_task_completion=ev.per_task_completion,
+            per_task_wait=ev.per_task_wait, per_task_exec=ev.per_task_exec,
+            per_task_network=ev.per_task_network, per_task_cost=ev.per_task_cost,
+            per_task_energy=ev.per_task_energy,
+            per_task_deadline_met=(blended_sla < 0.5),
+        )
+        penalty = constraint_penalty(ev_aug, self.problem, config=self.penalty_config)
+        # Pass blended_sla directly via a patched scalarise call.
+        fitness = _scalarise_with_sla(ev_aug, blended_sla, self.weights, self.normalizer, penalty=penalty)
         return ObjectiveResult(
             fitness=fitness,
             components={

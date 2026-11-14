@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QDAAM — Cloud-Edge Scheduler</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+<!-- Loading Overlay -->
+<div id="loading-overlay" class="hidden">
+  <div class="loading-card">
+    <div class="spinner"></div>
+    <div id="loading-msg">Running simulation…</div>
+  </div>
+</div>
+
+<!-- Top Navigation -->
+<nav class="topnav">
+  <div>
+    <div class="brand">⚡ QDAAM</div>
+  </div>
+  <div class="nav-links">
+    <button class="nav-btn active" data-page="overview">Overview</button>
+    <button class="nav-btn" data-page="simulation">Simulation</button>
+    <button class="nav-btn" data-page="inspector">Inspector</button>
+    <button class="nav-btn" data-page="comparison">Compare</button>
+    <button class="nav-btn" data-page="dataset">Dataset</button>
+    <button class="nav-btn" data-page="nodes">Nodes</button>
+    <button class="nav-btn" data-page="nodeperf">Node Performance</button>
+    <button class="nav-btn" data-page="livesim" style="background:rgba(245,158,11,.15);color:#f59e0b;border:1px solid rgba(245,158,11,.35);">⚡ Live Sim</button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════ PAGE: OVERVIEW ═══════════════════════ -->
+<div id="page-overview" class="page active">
+  <div class="hero">
+    <h1>QDAAM — AI-Based Cloud-Edge Task Scheduler</h1>
+    <p>Real-time simulation powered by Google Borg 2019 workload traces. Configure a scenario, run the scheduler, and explore how tasks are distributed across cloud VMs and edge nodes.</p>
+  </div>
+
+  <!-- Controls -->
+  <div class="control-panel">
+    <div class="section-title">Simulation Controls</div>
+    <div class="control-row">
+      <div class="control-group">
+        <label>Scenario</label>
+        <select id="ov-scenario">
+          <option value="heavy">Heavy Load</option>
+          <option value="light">Light Load</option>
+          <option value="spike">Traffic Spike</option>
+          <option value="deadline">Deadline-Critical</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Tasks &nbsp;<span id="ov-ntasks-val" class="range-value">50</span></label>
+        <input type="range" id="ov-ntasks" min="20" max="200" value="50" step="10" />
+      </div>
+      <div class="control-group">
+        <label>Algorithm</label>
+        <select id="ov-algorithm">
+          <option value="qdaam">QDAAM (Proposed)</option>
+          <option value="fcfs">FCFS</option>
+          <option value="round_robin">Round Robin</option>
+          <option value="min_min">Min-Min</option>
+          <option value="least_loaded">Least Loaded</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Seed</label>
+        <input type="number" id="ov-seed" value="42" style="width:80px;" />
+      </div>
+      <button class="btn btn-primary btn-lg" id="ov-run-btn">▶ Run Simulation</button>
+      <button class="btn btn-secondary" id="ov-compare-btn">⚡ Quick Compare</button>
+    </div>
+  </div>
+
+  <!-- Metric cards -->
+  <div id="ov-metrics" class="metrics-row hidden">
+    <div class="metric-card">
+      <div class="metric-label">Total Tasks</div>
+      <div class="metric-value" id="m-total">—</div>
+      <div class="metric-sub" id="m-src">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Completed</div>
+      <div class="metric-value metric-good" id="m-completed">—</div>
+      <div class="metric-sub" id="m-comp-pct">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Failed</div>
+      <div class="metric-value" id="m-failed">—</div>
+      <div class="metric-sub" id="m-fail-pct">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Avg Response Time</div>
+      <div class="metric-value" id="m-rt">—</div>
+      <div class="metric-sub" id="m-rt-p95">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Deadline Met</div>
+      <div class="metric-value" id="m-dl">—</div>
+      <div class="metric-sub" id="m-energy">—</div>
+    </div>
+  </div>
+
+  <!-- Flow diagram -->
+  <div class="card mb-24">
+    <div class="section-title">How It Works</div>
+    <div class="flow-diagram">
+      <div class="flow-node">
+        <div class="flow-box data-box">🗃 Borg 2019<br>Dataset</div>
+        <div class="flow-label">121,535 task traces</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="flow-box metric-box">📥 Request<br>Gateway</div>
+        <div class="flow-label">Task arrival stream</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="flow-box lb-box">⚖ Load<br>Balancer</div>
+        <div class="flow-label">QDAAM / baseline</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="flow-box cloud-box">☁ Cloud VMs<br>(8 nodes)</div>
+        <div class="flow-label">High compute</div>
+      </div>
+      <div class="flow-arrow" style="opacity:0.3">|</div>
+      <div class="flow-node">
+        <div class="flow-box edge-box">🔮 Edge Nodes<br>(2 nodes)</div>
+        <div class="flow-label">Low latency</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">
+        <div class="flow-box metric-box">📊 Metrics<br>&amp; Results</div>
+        <div class="flow-label">Response, cost, energy</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary table -->
+  <div id="ov-summary" class="hidden">
+    <div class="section-title mb-12">Task Summary by Category</div>
+    <div class="card">
+      <div class="table-wrap">
+        <table id="ov-cat-table">
+          <thead><tr>
+            <th>Category</th><th>Count</th><th>Completed</th><th>Deadline Met</th><th>Avg Response</th>
+          </tr></thead>
+          <tbody id="ov-cat-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ PAGE: SIMULATION ═══════════════════════ -->
+<div id="page-simulation" class="page">
+  <div class="flex-between mb-20">
+    <h2>Live Simulation View</h2>
+    <div id="sim-algo-badge"></div>
+  </div>
+
+  <div id="sim-empty" class="empty-state card">
+    <div class="empty-state-icon">▶</div>
+    <div class="empty-state-title">No simulation run yet</div>
+    <div class="empty-state-sub">Go to Overview and click "Run Simulation"</div>
+  </div>
+
+  <div id="sim-content" class="hidden">
+    <!-- Topology -->
+    <div class="card mb-20">
+      <div class="section-title">Infrastructure Topology</div>
+      <div class="topology" id="sim-topology">
+        <div class="topo-col">
+          <div class="topo-header">Incoming</div>
+          <div class="incoming-box">
+            <div class="req-count" id="topo-req-count">0</div>
+            <div class="req-label">Total Requests</div>
+            <div style="margin-top:12px; font-size:11px; color:var(--text-muted)">
+              <div id="topo-completed" style="color:var(--success)">▪ — completed</div>
+              <div id="topo-failed"    style="color:var(--danger)">▪ — failed</div>
+            </div>
+          </div>
+        </div>
+        <div class="topo-arrow">→</div>
+        <div class="topo-col" style="justify-content:center;">
+          <div class="lb-card">
+            <div class="lb-title">⚖ Load Balancer</div>
+            <div class="lb-sub" id="topo-algo">QDAAM</div>
+            <div style="margin-top:8px; font-size:10px; color:var(--text-muted)" id="topo-decisions">— decisions</div>
+          </div>
+        </div>
+        <div class="topo-arrow">→</div>
+        <div class="topo-col" style="flex:1; min-width:0;">
+          <div class="topo-header">Cloud VMs &amp; Edge Nodes</div>
+          <div id="sim-nodes-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pipeline stages -->
+    <div class="card mb-20">
+      <div class="section-title">Task Pipeline</div>
+      <div class="pipeline">
+        <div class="stage">
+          <div class="stage-header arrived">Arrived <span class="stage-count" id="st-arrived">0</span></div>
+          <div class="task-chips" id="chips-arrived"></div>
+        </div>
+        <div class="stage">
+          <div class="stage-header">Queued <span class="stage-count" id="st-queued">0</span></div>
+          <div class="task-chips" id="chips-queued"></div>
+        </div>
+        <div class="stage">
+          <div class="stage-header executing">Executing <span class="stage-count" id="st-executing">0</span></div>
+          <div class="task-chips" id="chips-executing"></div>
+        </div>
+        <div class="stage">
+          <div class="stage-header completed">Completed <span class="stage-count" id="st-completed">0</span></div>
+          <div class="task-chips" id="chips-completed"></div>
+        </div>
+        <div class="stage">
+          <div class="stage-header failed">Failed <span class="stage-count" id="st-failed">0</span></div>
+          <div class="task-chips" id="chips-failed"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scheduling log -->
+    <div class="card">
+      <div class="flex-between mb-12">
+        <div class="section-title" style="margin:0">Scheduling Log</div>
+        <span class="text-muted text-sm" id="sim-log-count"></span>
+      </div>
+      <div class="table-wrap log-scroll">
+        <table>
+          <thead><tr>
+            <th>Arrival</th><th>Task ID</th><th>Category</th><th>Priority</th>
+            <th>Resource</th><th>Response (s)</th><th>Deadline (s)</th><th>Status</th>
+          </tr></thead>
+          <tbody id="sim-log-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ PAGE: INSPECTOR ═══════════════════════ -->
+<div id="page-inspector" class="page">
+  <h2 class="mb-16">Request Inspector</h2>
+  <div id="insp-empty" class="empty-state card">
+    <div class="empty-state-icon">🔍</div>
+    <div class="empty-state-title">No simulation run yet</div>
+    <div class="empty-state-sub">Run a simulation first, then inspect individual tasks</div>
+  </div>
+  <div id="insp-content" class="hidden inspector-layout">
+    <!-- Task list -->
+    <div class="task-list-panel">
+      <div class="task-list-header">
+        <input type="text" class="search-input" id="insp-search" placeholder="Search task ID…" />
+        <div class="filter-row">
+          <span class="filter-pill active" data-filter="all">All</span>
+          <span class="filter-pill" data-filter="completed">✓ Met</span>
+          <span class="filter-pill" data-filter="deadline_missed">✗ Missed</span>
+          <span class="filter-pill" data-filter="interactive">Interactive</span>
+          <span class="filter-pill" data-filter="batch">Batch</span>
+        </div>
+      </div>
+      <div class="task-list-body" id="insp-task-list"></div>
+    </div>
+    <!-- Detail panel -->
+    <div class="detail-panel" id="insp-detail">
+      <div class="detail-empty">
+        <div class="detail-empty-icon">←</div>
+        <div>Select a task to inspect</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ PAGE: COMPARISON ═══════════════════════ -->
+<div id="page-comparison" class="page">
+  <div class="hero">
+    <h2>Algorithm Comparison</h2>
+    <p>Run the same workload through multiple scheduling algorithms and compare results.</p>
+  </div>
+
+  <div class="control-panel mb-24">
+    <div class="control-row">
+      <div class="control-group">
+        <label>Scenario</label>
+        <select id="cmp-scenario">
+          <option value="heavy">Heavy Load</option>
+          <option value="light">Light Load</option>
+          <option value="spike">Traffic Spike</option>
+          <option value="deadline">Deadline-Critical</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Tasks &nbsp;<span id="cmp-ntasks-val" class="range-value">50</span></label>
+        <input type="range" id="cmp-ntasks" min="20" max="150" value="50" step="10" />
+      </div>
+      <div class="control-group">
+        <label>Seed</label>
+        <input type="number" id="cmp-seed" value="42" style="width:80px;" />
+      </div>
+      <div class="control-group">
+        <label>Algorithms</label>
+        <div class="checkbox-group">
+          <label class="checkbox-label"><input type="checkbox" value="qdaam"        checked /> QDAAM</label>
+          <label class="checkbox-label"><input type="checkbox" value="fcfs"         checked /> FCFS</label>
+          <label class="checkbox-label"><input type="checkbox" value="round_robin"  checked /> Round Robin</label>
+          <label class="checkbox-label"><input type="checkbox" value="min_min"             /> Min-Min</label>
+          <label class="checkbox-label"><input type="checkbox" value="least_loaded" checked /> Least Loaded</label>
+        </div>
+      </div>
+      <button class="btn btn-primary btn-lg" id="cmp-run-btn">⚡ Run Comparison</button>
+    </div>
+  </div>
+
+  <div id="cmp-empty" class="empty-state card">
+    <div class="empty-state-icon">📊</div>
+    <div class="empty-state-title">No comparison run yet</div>
+    <div class="empty-state-sub">Select algorithms and click "Run Comparison"</div>
+  </div>
+
+  <div id="cmp-content" class="hidden">
+    <div class="section-title mb-12">Performance Metrics</div>
+    <div class="card mb-24">
+      <div class="compare-table-wrap">
+        <table class="compare-table" id="cmp-table">
+          <thead><tr id="cmp-thead"></tr></thead>
+          <tbody id="cmp-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="chart-title">Avg Response Time (s) — lower is better</div>
+        <canvas id="chart-rt"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Deadline Satisfaction % — higher is better</div>
+        <canvas id="chart-dl"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Load Imbalance — lower is better</div>
+        <canvas id="chart-li"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Total Energy (Wh) — lower is better</div>
+        <canvas id="chart-en"></canvas>
+      </div>
+    </div>
+
+    <div class="conclusion-card" id="cmp-conclusion"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ PAGE: DATASET ═══════════════════════ -->
+<div id="page-dataset" class="page">
+  <div class="hero">
+    <h2>Dataset → Simulation Mapping</h2>
+    <p>How Google Borg 2019 workload traces are transformed into simulation tasks.</p>
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:24px;">
+    <div class="card">
+      <div class="section-title">Dataset Overview</div>
+      <div class="detail-row"><div class="detail-key">Source</div><div class="detail-value">Google Borg Cluster 2019</div></div>
+      <div class="detail-row"><div class="detail-key">Format</div><div class="detail-value">CSV (Kaggle sample)</div></div>
+      <div class="detail-row"><div class="detail-key">Total Records</div><div class="detail-value">121,535 task instances</div></div>
+      <div class="detail-row"><div class="detail-key">Columns</div><div class="detail-value">25 features per row</div></div>
+      <div class="detail-row"><div class="detail-key">Failed Tasks</div><div class="detail-value">~27,560 (22.7%)</div></div>
+      <div class="detail-row"><div class="detail-key">Priority Range</div><div class="detail-value">0 – 450</div></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Provenance Legend</div>
+      <div style="display:flex; flex-direction:column; gap:12px; margin-top:4px;">
+        <div><span class="prov-orig">🟢 Original</span> — Value read directly from the Borg trace with no transformation</div>
+        <div><span class="prov-derv">🟡 Derived</span> — Computed from trace fields using a documented rule (e.g. runtime → MI)</div>
+        <div><span class="prov-synt">🔴 Synthetic</span> — Generated using documented assumptions because the trace does not provide this field</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mapping table -->
+  <div class="card mb-24">
+    <div class="section-title">Column Mapping</div>
+    <div class="table-wrap">
+      <table class="mapping-table">
+        <thead><tr>
+          <th>Borg Column</th><th>Provenance</th><th>→ Simulation Field</th><th>Transformation</th>
+        </tr></thead>
+        <tbody>
+          <tr><td class="text-mono">runtime_seconds</td><td><span class="prov-orig">🟢 Original</span></td><td><code>mi</code> (million instructions)</td><td>runtime × 1,000 MIPS reference</td></tr>
+          <tr><td class="text-mono">req_memory</td><td><span class="prov-orig">🟢 Original</span></td><td><code>memory_mb</code></td><td>normalized × 79,000 MB (documented assumption)</td></tr>
+          <tr><td class="text-mono">priority</td><td><span class="prov-orig">🟢 Original</span></td><td><code>priority class</code> (0/1/2)</td><td>0–99 = low, 100–199 = medium, ≥200 = high</td></tr>
+          <tr><td class="text-mono">failed</td><td><span class="prov-orig">🟢 Original</span></td><td><code>failure flag</code></td><td>Direct</td></tr>
+          <tr><td class="text-mono">collection_id</td><td><span class="prov-orig">🟢 Original</span></td><td><code>job_id</code></td><td>Direct (task group)</td></tr>
+          <tr><td class="text-mono">start_time</td><td><span class="prov-orig">🟢 Original</span></td><td><code>arrival_time</code></td><td>Scaled to simulation horizon</td></tr>
+          <tr><td><em>(rule-based)</em></td><td><span class="prov-derv">🟡 Derived</span></td><td><code>category</code></td><td>runtime shape + priority: &lt;30s→interactive, ≥600s→data_intensive, low-pri→best_effort, else batch</td></tr>
+          <tr><td><em>(not in trace)</em></td><td><span class="prov-synt">🔴 Synthetic</span></td><td><code>deadline</code></td><td>arrival + slack_factor × best_case_RT + jitter</td></tr>
+          <tr><td><em>(not in trace)</em></td><td><span class="prov-synt">🔴 Synthetic</span></td><td><code>input_mb, output_mb</code></td><td>Log-normal per category (interactive: small, data_intensive: large)</td></tr>
+          <tr><td><em>(not in trace)</em></td><td><span class="prov-synt">🔴 Synthetic</span></td><td><code>network_sensitivity</code></td><td>Category-based: interactive=0.90, batch=0.20</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Sample rows -->
+  <div class="card mb-24">
+    <div class="flex-between mb-12">
+      <div class="section-title" style="margin:0">Sample Dataset Rows (first 10)</div>
+      <button class="btn btn-secondary" id="ds-load-btn">Load Sample</button>
+    </div>
+    <div id="ds-sample-wrap">
+      <div class="empty-state" style="padding:24px;">
+        <div class="empty-state-sub">Click "Load Sample" to fetch rows from the Borg dataset</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Distribution charts -->
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+    <div class="chart-card card">
+      <div class="chart-title">Priority Distribution (top classes)</div>
+      <canvas id="chart-ds-priority"></canvas>
+    </div>
+    <div class="chart-card card">
+      <div class="chart-title">Runtime Distribution (seconds)</div>
+      <canvas id="chart-ds-runtime"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ PAGE: NODES ═══════════════════════ -->
+<div id="page-nodes" class="page">
+  <div class="flex-between mb-20">
+    <h2>Node Details</h2>
+    <div class="tab-row" style="margin:0; border:none;">
+      <button class="tab-btn active" data-tab="all">All</button>
+      <button class="tab-btn" data-tab="cloud">☁ Cloud</button>
+      <button class="tab-btn" data-tab="edge">🔮 Edge</button>
+    </div>
+  </div>
+  <div class="node-grid-layout" id="nodes-grid"></div>
+</div>
+
+<!-- ═══════════════════════ PAGE: NODE PERFORMANCE ═══════════════════════ -->
+<div id="page-nodeperf" class="page">
+  <div class="flex-between mb-20">
+    <div>
+      <h2 style="margin:0">Node Performance Analysis</h2>
+      <p style="margin:4px 0 0; color:var(--text-muted); font-size:14px;">
+        Per-VM / per-Edge-node breakdown — load received, tasks processed, utilization timeline, and what each node missed.
+      </p>
+    </div>
+    <span id="np-algo-badge"></span>
+  </div>
+
+  <div id="np-empty" class="empty-state">
+    <div class="empty-state-icon">🖥️</div>
+    <div class="empty-state-title">No simulation yet</div>
+    <div class="empty-state-sub">Run a simulation on the Overview page, then come back here.</div>
+  </div>
+
+  <div id="np-content" class="hidden">
+
+    <!-- Summary row -->
+    <div class="metrics-row" id="np-summary-row" style="margin-bottom:20px;"></div>
+
+    <!-- Load distribution chart -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+      <div class="chart-card card">
+        <div class="chart-title">Tasks Assigned per Node</div>
+        <div class="chart-sub">How the load balancer distributed work</div>
+        <canvas id="np-chart-tasks"></canvas>
+      </div>
+      <div class="chart-card card">
+        <div class="chart-title">Total Computation Load (MI) per Node</div>
+        <div class="chart-sub">Raw computational work sent to each node</div>
+        <canvas id="np-chart-mi"></canvas>
+      </div>
+    </div>
+
+    <!-- Per-node detailed cards -->
+    <div class="section-title" style="margin-bottom:12px;">Per-Node Detailed Performance</div>
+    <div id="np-node-cards" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:16px; margin-bottom:24px;"></div>
+
+    <!-- Utilization timeline chart -->
+    <div class="chart-card card" style="margin-bottom:20px;">
+      <div class="chart-title">CPU Utilization Over Time — All Nodes</div>
+      <div class="chart-sub">Sampled every 30 s during the simulation. Shows how load builds up and drains.</div>
+      <canvas id="np-chart-util" style="max-height:300px;"></canvas>
+    </div>
+
+    <!-- What was missed / accuracy panel -->
+    <div class="card" style="padding:20px; margin-bottom:20px;">
+      <div class="section-title" style="margin-bottom:12px;">📊 Scheduling Accuracy & Coverage</div>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px;" id="np-accuracy-cards"></div>
+      <div class="section-title" style="margin-bottom:8px; font-size:13px;">Deadline Misses per Node</div>
+      <canvas id="np-chart-misses" style="max-height:200px;"></canvas>
+    </div>
+
+    <!-- Per-node task table -->
+    <div class="card" style="padding:20px;">
+      <div class="flex-between mb-20">
+        <div class="section-title" style="margin:0;">Task Assignment Table</div>
+        <select id="np-node-filter" style="background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:13px;">
+          <option value="all">All nodes</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead><tr>
+            <th>Task ID</th><th>Category</th><th>Node</th><th>Type</th>
+            <th>Wait (s)</th><th>Exec (s)</th><th>Response (s)</th>
+            <th>Energy (J)</th><th>Deadline</th>
+          </tr></thead>
+          <tbody id="np-task-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /np-content -->
+</div><!-- /page-nodeperf -->
+
+<!-- ══════════════ PAGE: LIVE SIMULATION ══════════════ -->
+<div id="page-livesim" class="page" style="padding:0;overflow:hidden;height:calc(100vh - 52px);">
+
+<style>
+/* ═══ Live-sim — full visual upgrade ═══════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root{
+  --ls-bg:#070b16;--ls-bg2:#0a0f1e;--ls-bg3:#0d1424;--ls-border:#1a2740;
+  --ls-blue:#3b82f6;--ls-green:#22c55e;--ls-amber:#f59e0b;--ls-purple:#8b5cf6;
+  --ls-red:#ef4444;--ls-teal:#10b981;--ls-orange:#f97316;
+  --ls-txt:#e2e8f0;--ls-muted:#64748b;--ls-dim:#475569;
+  --ls-r:7px;--ls-r-sm:5px;
+}
+
+/* Layout */
+#ls-root{display:grid;grid-template-rows:52px 1fr 5px 148px;height:100%;
+  background:var(--ls-bg);color:var(--ls-txt);
+  font-family:'Inter',system-ui,sans-serif;font-size:13px}
+
+/* Header */
+#ls-hdr{display:flex;align-items:center;gap:8px;padding:0 16px;
+  background:linear-gradient(90deg,#07101f 0%,#0d1932 100%);
+  border-bottom:1px solid var(--ls-border);flex-shrink:0;
+  box-shadow:0 1px 12px rgba(0,0,0,.4)}
+#ls-hdr .ls-brand{font-size:15px;font-weight:700;color:var(--ls-blue);
+  font-family:'Space Grotesk',system-ui,sans-serif;letter-spacing:.01em}
+#ls-hdr .ls-brand span{color:var(--ls-muted);font-weight:500;font-size:11px;margin-left:4px}
+.ls-sep{width:1px;height:24px;background:var(--ls-border);flex-shrink:0}
+/* stat chips in header */
+.ls-stat-chip{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.04);
+  border:1px solid var(--ls-border);border-radius:20px;padding:3px 10px;font-size:10px;
+  font-family:'JetBrains Mono',monospace}
+.ls-stat-chip .sc-label{color:var(--ls-muted)}
+.ls-stat-chip .sc-val{font-weight:600;color:var(--ls-txt)}
+.ls-stat-chip.sc-green .sc-val{color:var(--ls-green)}
+.ls-stat-chip.sc-amber .sc-val{color:var(--ls-amber)}
+.ls-stat-chip.sc-blue .sc-val{color:var(--ls-blue)}
+.ls-stat-chip.sc-red .sc-val{color:var(--ls-red)}
+
+/* Buttons */
+.ls-btn{background:rgba(255,255,255,.05);border:1px solid var(--ls-border);
+  color:var(--ls-txt);font-size:13px;padding:5px 11px;border-radius:var(--ls-r-sm);
+  cursor:pointer;transition:all .15s;font-family:'Inter',sans-serif}
+.ls-btn:hover{background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.4);color:#93c5fd}
+.ls-playbtn{background:rgba(59,130,246,.18);border-color:rgba(59,130,246,.5);
+  color:var(--ls-blue);font-size:16px;padding:5px 14px;min-width:40px}
+.ls-playbtn:hover{background:var(--ls-blue);color:#fff;box-shadow:0 0 16px rgba(59,130,246,.35)}
+#ls-clock{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ls-amber);
+  background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);
+  border-radius:var(--ls-r-sm);padding:3px 10px;margin-left:auto;min-width:96px;text-align:center}
+#ls-stepinfo{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ls-muted)}
+#ls-speed{background:rgba(255,255,255,.05);border:1px solid var(--ls-border);color:var(--ls-txt);
+  border-radius:var(--ls-r-sm);padding:4px 6px;font-size:11px;cursor:pointer;
+  font-family:'Inter',sans-serif}
+
+/* Main 3-panel grid */
+#ls-main{display:grid;grid-template-columns:258px 1fr 274px;overflow:hidden;
+  border-bottom:1px solid var(--ls-border)}
+.ls-panel{display:flex;flex-direction:column;border-right:1px solid var(--ls-border);overflow:hidden}
+.ls-panel:last-child{border-right:none}
+.ls-phdr{font-size:9px;font-weight:600;letter-spacing:.1em;color:var(--ls-muted);
+  text-transform:uppercase;padding:7px 11px 6px;border-bottom:1px solid var(--ls-border);
+  background:var(--ls-bg3);flex-shrink:0;display:flex;align-items:center;gap:6px}
+.ls-phdr .phdr-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.ls-pbody{flex:1;overflow-y:auto;padding:8px 7px}
+.ls-pbody::-webkit-scrollbar,.ls-pbody::-webkit-scrollbar-track{width:3px;background:transparent}
+.ls-pbody::-webkit-scrollbar-thumb{background:#1a2740;border-radius:2px}
+
+/* Node cards */
+.ls-nc{background:linear-gradient(135deg,#0e1628 0%,#0a1020 100%);
+  border:1px solid var(--ls-border);border-radius:var(--ls-r);
+  padding:9px 10px;margin-bottom:7px;transition:all .2s;position:relative;overflow:hidden}
+.ls-nc::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent)}
+.ls-nc.cloud{border-left:3px solid var(--ls-blue)}
+.ls-nc.edge{border-left:3px solid var(--ls-teal)}
+.ls-nc.evaluating{border-color:var(--ls-amber);
+  box-shadow:0 0 0 2px rgba(245,158,11,.12),0 0 20px rgba(245,158,11,.06);
+  background:linear-gradient(135deg,#161008 0%,#0a0c0a 100%)}
+.ls-nc.selected{border-color:var(--ls-purple);
+  box-shadow:0 0 0 2px rgba(139,92,246,.2),0 0 24px rgba(139,92,246,.08);
+  background:linear-gradient(135deg,#120e1a 0%,#0a0810 100%)}
+.ls-nc.completed{border-color:var(--ls-green);
+  box-shadow:0 0 0 1px rgba(34,197,94,.15);
+  background:linear-gradient(135deg,#0a1610 0%,#080f0a 100%)}
+.ls-nc.starting{border-color:var(--ls-green);
+  animation:ls-pulse-border .8s ease-in-out infinite;
+  background:linear-gradient(135deg,#0a1610 0%,#080f0a 100%)}
+@keyframes ls-pulse-border{0%,100%{box-shadow:0 0 0 1px rgba(34,197,94,.2)}50%{box-shadow:0 0 0 3px rgba(34,197,94,.35),0 0 20px rgba(34,197,94,.12)}}
+.ls-nc-off{opacity:.45}
+.ls-nctop{display:flex;align-items:center;gap:5px;margin-bottom:7px}
+.ls-ncid{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#c4d4f0}
+.ls-badge{font-size:8px;padding:2px 6px;border-radius:10px;font-weight:600;letter-spacing:.03em}
+.ls-badge.cloud{background:rgba(59,130,246,.15);color:var(--ls-blue);border:1px solid rgba(59,130,246,.25)}
+.ls-badge.edge{background:rgba(16,185,129,.15);color:var(--ls-teal);border:1px solid rgba(16,185,129,.25)}
+.ls-avail{font-size:8px;font-weight:600;margin-left:auto;padding:2px 6px;border-radius:10px;letter-spacing:.04em}
+.ls-avail.on{background:rgba(34,197,94,.12);color:var(--ls-green);border:1px solid rgba(34,197,94,.2)}
+.ls-avail.idle{background:rgba(245,158,11,.12);color:var(--ls-amber);border:1px solid rgba(245,158,11,.2)}
+.ls-avail.starting{background:rgba(34,197,94,.12);color:var(--ls-green);border:1px solid rgba(34,197,94,.2);animation:ls-blink .6s step-end infinite}
+.ls-avail.off{background:rgba(239,68,68,.1);color:var(--ls-red);border:1px solid rgba(239,68,68,.2)}
+@keyframes ls-blink{50%{opacity:.3}}
+.ls-barrow{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.ls-barlbl{font-size:9px;color:var(--ls-dim);width:28px;font-family:'JetBrains Mono',monospace}
+.ls-track{flex:1;height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;position:relative}
+.ls-fill{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.ls-fill.cpu{background:linear-gradient(90deg,#2563eb,#60a5fa)}
+.ls-fill.mem{background:linear-gradient(90deg,#7c3aed,#a78bfa)}
+.ls-fill.que{background:linear-gradient(90deg,#c2410c,#fb923c)}
+.ls-barpct{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ls-dim);width:32px;text-align:right}
+.ls-specs{font-size:8px;color:var(--ls-dim);margin-top:4px;font-family:'JetBrains Mono',monospace;line-height:1.5}
+.ls-nc:hover{cursor:pointer;border-color:rgba(59,130,246,.4);transform:translateX(1px)}
+
+/* Math panel */
+#ls-mtitle{font-size:14px;font-weight:700;padding:9px 12px 3px;
+  border-bottom:1px solid var(--ls-border);flex-shrink:0;
+  font-family:'Space Grotesk',system-ui,sans-serif;
+  background:linear-gradient(135deg,rgba(245,158,11,.06) 0%,transparent 60%)}
+#ls-msub{font-size:10px;color:var(--ls-muted);padding:4px 12px 7px;
+  border-bottom:1px solid var(--ls-border);background:var(--ls-bg3);
+  flex-shrink:0;font-family:'JetBrains Mono',monospace}
+#ls-mnav{display:flex;align-items:center;gap:6px;padding:5px 10px;
+  border-bottom:1px solid var(--ls-border);flex-shrink:0;background:var(--ls-bg3)}
+#ls-mnavinfo{font-size:9px;color:var(--ls-dim);font-family:'JetBrains Mono',monospace;flex:1;text-align:center}
+#ls-msteps{flex:1;overflow-y:auto;padding:10px 12px;scroll-behavior:smooth}
+#ls-msteps::-webkit-scrollbar{width:3px}
+#ls-msteps::-webkit-scrollbar-thumb{background:#1a2740;border-radius:2px}
+.ls-mblock{background:linear-gradient(135deg,#0e1628 0%,#0a1020 100%);
+  border:1px solid var(--ls-border);border-radius:var(--ls-r);
+  padding:11px;margin-bottom:10px;position:relative;overflow:hidden}
+.ls-mblock::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(245,158,11,.15),transparent)}
+.ls-mbtitle{font-size:10px;font-weight:600;color:var(--ls-amber);margin-bottom:8px;
+  display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.06em}
+.ls-mbtitle::before{content:'';display:inline-block;width:3px;height:13px;
+  background:var(--ls-amber);border-radius:2px;flex-shrink:0}
+.ls-vt{width:100%;border-collapse:collapse;font-size:10px}
+.ls-vt th{font-size:8px;color:var(--ls-dim);text-align:left;padding:4px 6px;
+  border-bottom:1px solid var(--ls-border);font-weight:500;text-transform:uppercase;
+  letter-spacing:.05em;background:rgba(255,255,255,.02)}
+.ls-vt td{padding:4px 6px;border-bottom:1px solid rgba(26,39,64,.5);
+  font-family:'JetBrains Mono',monospace}
+.ls-vt tr:last-child td{border-bottom:none}
+.ls-vt td:first-child{color:var(--ls-dim)}
+.ls-vt td:last-child{color:var(--ls-amber);text-align:right}
+.ls-steprow{display:grid;grid-template-columns:88px 1fr 90px;gap:6px;
+  align-items:start;padding:5px 0;border-bottom:1px solid rgba(26,39,64,.4);
+  font-size:10px;font-family:'JetBrains Mono',monospace}
+.ls-steprow:last-child{border:none}
+.ls-slbl{color:var(--ls-dim);font-size:9px;padding-top:1px}
+.ls-sexpr{color:#94a3b8;line-height:1.5;word-break:break-all}
+.ls-sres{font-weight:600;text-align:right}
+.ls-sres.ok{color:var(--ls-green)}.ls-sres.warn{color:var(--ls-orange)}
+.ls-sres.danger{color:var(--ls-red)}.ls-sres.math{color:var(--ls-amber)}
+/* weight bars */
+.ls-wrow{display:flex;align-items:center;gap:7px;margin:4px 0}
+.ls-wname{font-size:9px;color:var(--ls-dim);width:72px;font-family:'JetBrains Mono',monospace}
+.ls-wbar{flex:1;height:14px;background:rgba(255,255,255,.04);border-radius:3px;overflow:hidden}
+.ls-wfill{height:100%;background:linear-gradient(90deg,#6d28d9,#a78bfa);border-radius:3px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.ls-wval{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--ls-purple);width:40px;text-align:right}
+/* result banners */
+.ls-banner{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;
+  padding:9px 12px;border-radius:var(--ls-r-sm);margin-top:10px;text-align:center;
+  letter-spacing:.03em;position:relative;overflow:hidden}
+.ls-banner::before{content:'';position:absolute;top:0;left:-100%;right:-100%;
+  height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
+  animation:ls-shine 2s ease-in-out}
+@keyframes ls-shine{to{left:200%}}
+.ls-banner.ok{background:linear-gradient(90deg,#14532d,#15803d);color:#bbf7d0;
+  border:1px solid rgba(34,197,94,.3)}
+.ls-banner.info{background:linear-gradient(90deg,#1e3a5f,#1d4ed8);color:#bfdbfe;
+  border:1px solid rgba(59,130,246,.3)}
+.ls-banner.math{background:linear-gradient(90deg,#78350f,#b45309);color:#fef3c7;
+  border:1px solid rgba(245,158,11,.3)}
+.ls-banner.sel{background:linear-gradient(90deg,#4c1d95,#6d28d9);color:#ede9fe;
+  border:1px solid rgba(139,92,246,.4)}
+.ls-banner.warn{background:linear-gradient(90deg,#7c2d12,#c2410c);color:#fed7aa;
+  border:1px solid rgba(249,115,22,.3)}
+.ls-banner.dispatch{background:linear-gradient(90deg,#14532d,#15803d);color:#bbf7d0;
+  border:1px solid rgba(34,197,94,.3)}
+
+/* Activity log */
+.ls-lentry{padding:7px 8px;border-bottom:1px solid rgba(26,39,64,.4);cursor:pointer;transition:background .1s}
+.ls-lentry:hover{background:rgba(59,130,246,.06)}
+.ls-ltime{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--ls-dim);margin-bottom:1px}
+.ls-ltype{font-size:8px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding:2px 5px;border-radius:3px;margin:2px 0;display:inline-block}
+.lt-arrive{background:rgba(16,185,129,.15);color:var(--ls-teal);border:1px solid rgba(16,185,129,.2)}
+.lt-read{background:rgba(59,130,246,.12);color:var(--ls-blue);border:1px solid rgba(59,130,246,.2)}
+.lt-math{background:rgba(245,158,11,.12);color:var(--ls-amber);border:1px solid rgba(245,158,11,.2)}
+.lt-select{background:rgba(139,92,246,.15);color:var(--ls-purple);border:1px solid rgba(139,92,246,.2)}
+.lt-dispatch{background:rgba(34,197,94,.15);color:var(--ls-green);border:1px solid rgba(34,197,94,.2)}
+.lt-warn{background:rgba(239,68,68,.12);color:var(--ls-red);border:1px solid rgba(239,68,68,.2)}
+.ls-ltext{color:var(--ls-txt);margin:2px 0;font-size:11px;font-weight:500}
+.ls-ldetail{color:var(--ls-dim);font-size:9px;font-family:'JetBrains Mono',monospace;line-height:1.5}
+
+/* Progress bar */
+#ls-prog{height:5px;background:rgba(255,255,255,.04);position:relative}
+#ls-progfill{height:100%;background:linear-gradient(90deg,#1d4ed8,#3b82f6,#60a5fa);
+  border-radius:0 2px 2px 0;transition:width .3s;position:relative}
+#ls-progfill::after{content:'';position:absolute;top:0;right:0;bottom:0;width:30px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.25));border-radius:0 2px 2px 0}
+
+/* Timeline */
+#ls-tl{height:148px;background:linear-gradient(180deg,#0a0f1e 0%,#070b16 100%);
+  border-top:1px solid var(--ls-border);overflow-x:auto;overflow-y:hidden;
+  display:flex;align-items:flex-start;padding:8px 12px;gap:2px}
+#ls-tl::-webkit-scrollbar{height:3px}
+#ls-tl::-webkit-scrollbar-thumb{background:#1a2740;border-radius:2px}
+.ls-tlev{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;
+  cursor:pointer;padding:5px 6px;border-radius:var(--ls-r-sm);border:1px solid transparent;
+  transition:all .15s;min-width:68px;max-width:84px}
+.ls-tlev:hover{background:#111827;border-color:var(--ls-border)}
+.ls-tlev.cur{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.4);
+  box-shadow:0 0 10px rgba(59,130,246,.12)}
+.ls-tldot{width:8px;height:8px;border-radius:50%;margin-bottom:3px;
+  box-shadow:0 0 6px currentColor}
+.ls-tllbl{font-size:8px;color:var(--ls-dim);text-align:center;line-height:1.3;word-break:break-word;font-weight:500}
+.ls-tltime{font-family:'JetBrains Mono',monospace;font-size:8px;color:var(--ls-dim);margin-top:2px}
+.ls-tlsep{flex:0 0 1px;height:40px;background:var(--ls-border);align-self:center;opacity:.5}
+
+/* Toast notifications */
+#ls-toasts{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:320px}
+.ls-toast{background:var(--ls-bg3);border-radius:var(--ls-r);padding:10px 14px;
+  display:flex;align-items:flex-start;gap:10px;pointer-events:none;
+  transform:translateX(360px);opacity:0;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .3s;
+  font-size:11px;min-width:260px;max-width:320px;position:relative;overflow:hidden}
+.ls-toast.show{transform:translateX(0);opacity:1}
+.ls-toast.hide{transform:translateX(360px);opacity:0;transition:transform .25s ease-in,opacity .2s}
+.ls-toast::before{content:'';position:absolute;top:0;left:0;bottom:0;width:3px}
+.ls-toast.t-activate{border:1px solid rgba(34,197,94,.3);box-shadow:0 4px 24px rgba(0,0,0,.5)}.ls-toast.t-activate::before{background:var(--ls-green)}
+.ls-toast.t-shutdown{border:1px solid rgba(239,68,68,.3);box-shadow:0 4px 24px rgba(0,0,0,.5)}.ls-toast.t-shutdown::before{background:var(--ls-red)}
+.ls-toast.t-overload{border:1px solid rgba(245,158,11,.35);box-shadow:0 4px 24px rgba(245,158,11,.08)}.ls-toast.t-overload::before{background:var(--ls-amber)}
+.ls-toast.t-select{border:1px solid rgba(139,92,246,.3);box-shadow:0 4px 24px rgba(0,0,0,.5)}.ls-toast.t-select::before{background:var(--ls-purple)}
+.ls-toast.t-complete{border:1px solid rgba(34,197,94,.25);box-shadow:0 4px 24px rgba(0,0,0,.5)}.ls-toast.t-complete::before{background:var(--ls-teal)}
+.ls-toast.t-miss{border:1px solid rgba(239,68,68,.4);box-shadow:0 4px 24px rgba(239,68,68,.1)}.ls-toast.t-miss::before{background:var(--ls-red)}
+.ls-ticon{font-size:18px;flex-shrink:0;line-height:1}
+.ls-tbody .ls-tttl{font-weight:700;color:var(--ls-txt);margin-bottom:2px;font-size:11px}
+.ls-tbody .ls-tdesc{color:var(--ls-muted);font-size:10px;line-height:1.5;font-family:'JetBrains Mono',monospace}
+.ls-tprog{position:absolute;bottom:0;left:0;right:0;height:2px;background:rgba(255,255,255,.08)}
+.ls-tprogfill{height:100%;background:currentColor;opacity:.5;transition:width linear}
+
+/* Summary overlay */
+#ls-summary{position:absolute;inset:0;background:rgba(7,11,22,.92);backdrop-filter:blur(8px);
+  z-index:100;display:none;overflow-y:auto;padding:24px}
+#ls-summary.show{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:16px}
+.ls-sum-title{font-size:22px;font-weight:700;color:var(--ls-txt);font-family:'Space Grotesk',system-ui,sans-serif;text-align:center}
+.ls-sum-title span{color:var(--ls-green)}
+.ls-sum-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;width:100%;max-width:900px}
+.ls-sum-card{background:var(--ls-bg3);border:1px solid var(--ls-border);border-radius:var(--ls-r);
+  padding:16px;text-align:center;position:relative;overflow:hidden}
+.ls-sum-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.ls-sum-card.sc-g::before{background:linear-gradient(90deg,var(--ls-green),var(--ls-teal))}
+.ls-sum-card.sc-b::before{background:linear-gradient(90deg,var(--ls-blue),#60a5fa)}
+.ls-sum-card.sc-p::before{background:linear-gradient(90deg,var(--ls-purple),#a78bfa)}
+.ls-sum-card.sc-a::before{background:linear-gradient(90deg,var(--ls-amber),#fcd34d)}
+.ls-sum-val{font-size:26px;font-weight:700;font-family:'Space Grotesk',sans-serif;margin-bottom:4px}
+.ls-sum-label{font-size:10px;color:var(--ls-muted);text-transform:uppercase;letter-spacing:.08em}
+.ls-sum-sub{font-size:9px;color:var(--ls-dim);margin-top:3px;font-family:'JetBrains Mono',monospace}
+.ls-sum-cmp{background:var(--ls-bg3);border:1px solid var(--ls-border);border-radius:var(--ls-r);
+  padding:16px;width:100%;max-width:900px}
+.ls-sum-cmp h3{font-size:11px;font-weight:600;color:var(--ls-amber);text-transform:uppercase;
+  letter-spacing:.08em;margin-bottom:12px;font-family:'Space Grotesk',sans-serif}
+
+@media(max-width:900px){#ls-main{grid-template-columns:1fr}#ls-panel-infra,#ls-panel-log{display:none}.ls-sum-grid{grid-template-columns:repeat(2,1fr)}}
+</style>
+
+<div id="ls-root" style="position:relative">
+  <div id="ls-hdr">
+    <span class="ls-brand">QDAAM <span>Live Simulation</span></span>
+    <div class="ls-sep"></div>
+    <button class="ls-btn" id="ls-reset" title="Reset (R)">↺ Reset</button>
+    <button class="ls-btn" id="ls-prev" title="Previous step (←)">⏮</button>
+    <button class="ls-btn ls-playbtn" id="ls-play" title="Play/Pause (Space)">▶</button>
+    <button class="ls-btn" id="ls-next" title="Next step (→)">⏭ Step</button>
+    <div class="ls-sep"></div>
+    <select id="ls-speed">
+      <option value="2000">0.5×</option><option value="1000" selected>1×</option>
+      <option value="500">2×</option><option value="200">5×</option><option value="80">12×</option>
+    </select>
+    <div class="ls-sep"></div>
+    <div class="ls-stat-chip sc-green"><span class="sc-label">Tasks</span><span class="sc-val" id="ls-s-tasks">0/15</span></div>
+    <div class="ls-stat-chip sc-blue"><span class="sc-label">Active VMs</span><span class="sc-val" id="ls-s-vms">0</span></div>
+    <div class="ls-stat-chip sc-amber"><span class="sc-label">Decisions</span><span class="sc-val" id="ls-s-dec">0</span></div>
+    <div class="ls-stat-chip sc-red"><span class="sc-label">SLA Missed</span><span class="sc-val" id="ls-s-sla">0</span></div>
+    <span id="ls-stepinfo"></span>
+    <div id="ls-clock">t = 0.00 s</div>
+  </div>
+
+  <div id="ls-main">
+    <div class="ls-panel" id="ls-panel-infra">
+      <div class="ls-phdr">
+        <span class="phdr-dot" style="background:#3b82f6;box-shadow:0 0 6px #3b82f6"></span>
+        Infrastructure · 10 Nodes (8 Cloud + 2 Edge)
+      </div>
+      <div class="ls-pbody" id="ls-nodes"></div>
+    </div>
+    <div class="ls-panel">
+      <div class="ls-phdr" style="background:rgba(245,158,11,.07);color:#f59e0b;border-color:rgba(245,158,11,.2)">
+        <span class="phdr-dot" style="background:#f59e0b;box-shadow:0 0 6px #f59e0b"></span>
+        Mathematical Decision Engine
+      </div>
+      <div id="ls-mtitle">Ready — press ▶ or ⏭ to start</div>
+      <div id="ls-msub">QDAAM · 15 Borg tasks · 10 nodes · Full equation trace</div>
+      <div id="ls-mnav">
+        <span class="ls-btn" id="ls-mprev" style="padding:2px 8px;font-size:10px">◀</span>
+        <span id="ls-mnavinfo"></span>
+        <span class="ls-btn" id="ls-mnext" style="padding:2px 8px;font-size:10px">▶</span>
+      </div>
+      <div id="ls-msteps"></div>
+    </div>
+    <div class="ls-panel" id="ls-panel-log">
+      <div class="ls-phdr">
+        <span class="phdr-dot" style="background:#10b981;box-shadow:0 0 6px #10b981"></span>
+        Live System Activity
+      </div>
+      <div class="ls-pbody" id="ls-log">
+        <div class="ls-lentry"><span class="ls-ltype lt-read">SYSTEM READY</span><div class="ls-ltext">QDAAM transparent simulation engine</div><div class="ls-ldetail">15 Borg 2019 tasks · 10 nodes · Full math trace</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ls-prog"><div id="ls-progfill" style="width:0%"></div></div>
+  <div id="ls-tl"></div>
+
+  <!-- Summary overlay (shown at end of simulation) -->
+  <div id="ls-summary">
+    <div class="ls-sum-title">Simulation <span>Complete</span> — QDAAM Results</div>
+    <div class="ls-sum-grid" id="ls-sum-grid"></div>
+    <div class="ls-sum-cmp" id="ls-sum-cmp"></div>
+    <button class="ls-btn" id="ls-sum-close" style="margin-top:4px;padding:8px 24px;font-size:13px">↺ Run Again</button>
+  </div>
+</div>
+<!-- Toast container (outside ls-root so it's always on top) -->
+<div id="ls-toasts"></div>
+</div><!-- /page-livesim -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="/static/app.js"></script>
+<script src="/static/livesim.js"></script>
+</body>
+</html>

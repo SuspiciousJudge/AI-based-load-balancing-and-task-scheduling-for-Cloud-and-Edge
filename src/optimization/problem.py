@@ -235,8 +235,14 @@ def evaluate(problem: ProblemTensors, assignments: np.ndarray, *, work_ahead_wei
 
     rows = np.arange(p_count)
     lane_free = np.full((p_count, m, max_cores), np.inf)
+    # Account for existing backlog: tasks already in queue will delay new arrivals.
+    # backlog_s = work_ahead_mi / per_core_mips gives seconds of work per lane.
+    backlog_s = problem.work_ahead_mi / np.maximum(1e-9, problem.per_core_mips)
     for j in range(m):
-        lane_free[:, j, : int(problem.cores[j])] = problem.dispatch_time
+        core_count = int(problem.cores[j])
+        # Distribute backlog evenly across lanes; each lane is busy until dispatch_time + backlog/cores.
+        lane_busy_until = problem.dispatch_time + backlog_s[j] / max(1, core_count)
+        lane_free[:, j, :core_count] = lane_busy_until
     memory_used = np.repeat(problem.memory_allocated_mb[None, :], p_count, axis=0)
     work_assigned = np.zeros((p_count, m))
 
